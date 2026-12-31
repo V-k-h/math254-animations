@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Powers and roots</title>
+<meta name="viewport" content="width=device-width">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;600&display=swap">
+<link rel="stylesheet" href="lib/anim.css"></head><body><main>
+<h1>Powers and roots</h1>
+<p>Drag <i>z</i>. A power multiplies the angle by <i>n</i>; a root divides it by <i>n</i>, and there are <i>n</i> ways to do so.</p>
+<div class="row" id="pick" role="group" aria-label="Powers or roots"></div>
+<div class="two"><div><svg id="plane" role="group" aria-label="Complex plane with a movable point z"></svg>
+<div class="row"><button id="turn">Turn z once around 0</button><button id="unit">Put z at 1</button><label for="n"><span><i>n</i> = <output id="n-v"></output></span><input type="range" id="n" min="2" max="10" step="1" value="3"></label></div></div>
+<div><div class="read"><b id="val"></b><p id="why" style="margin:0;min-height:6.3em"></p></div>
+<div class="read"><p id="list" style="margin:0"></p></div></div></div>
+<section class="try"><h2>Try this</h2><ol>
+<li>Choose Roots, put <i>z</i> at 1 and move the slider. The <i>n</i>th roots of unity are the vertices of a regular polygon, and one of them is always 1.</li>
+<li>Choose Roots and press Turn. When <i>z</i> is back, the red root has moved only one <i>n</i>th of a turn, to the next root. After <i>n</i> turns it is back at its start.</li>
+<li>Choose Powers and press Turn. While <i>z</i> goes around once, <i>z</i><sup><i>n</i></sup> goes around <i>n</i> times.</li>
+<li>Choose Powers and move <i>z</i> inside and outside the dashed unit circle. The powers approach 0 inside and grow outside. On the circle they stay on the circle.</li></ol></section>
+<p><a href="index.html">All animations</a></p>
+</main><script src="lib/anim.js"></script><script>
+{
+const p=A.Plane('plane',[-2.5,2.5,-2.2,2.2]),P=[A.polar(1.3,Math.PI*5/18)],sup=k=>String(k).replace(/\d/g,d=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[d]),deg=t=>A.num(t*180/Math.PI,1).replace(/\.0$/,'')+'°';
+let mode=0,n=3,th=Math.PI*5/18; // th: argument of z, followed continuously
+const lab=(z,t)=>{const r=A.abs(z)||1;return`<text x="${p.X(z[0])+24*z[0]/r}" y="${p.Y(z[1])-24*z[1]/r+7}" text-anchor="middle">${t}</text>`};
+const circ=(r,a)=>p.path(A.range(0,2*Math.PI,120).map(t=>A.polar(r,t)),a,true);
+// all angles from 0 to t as a small spiral arc
+const arc=(r,t,c)=>p.path(A.range(0,t,Math.max(8,Math.ceil(Math.abs(t)*20))).map(u=>A.polar(r+.012*Math.abs(u),u)),`stroke="${c}" stroke-width="2.5"`);
+function draw(){
+ const z=P[0],r=A.abs(z);let h=circ(1,'stroke="var(--mid)" stroke-width="2" stroke-dasharray="6 6"');
+ if(r<.02){p.draw(h);A.$('val').textContent='z = 0';A.$('why').textContent=mode?'The argument of 0 is not defined. The only nth root of 0 is 0.':'The argument of 0 is not defined. All these powers of 0 are 0.';A.$('list').textContent='';return}
+ if(!mode){
+  const W=A.range(0,n,n).map(k=>A.polar(r**k,k*th)),w=W[n],out=A.abs(A.sub(w,p.clamp(w)))>1e-9;
+  h+=p.path(W,'stroke-width="2.5"')+W.map((q,k)=>p.dot(q,k==n?'fill="var(--hot)" r="8"':k==1?'r="1"':'')).join('')+p.arrow([0,0],w,'var(--hot)',3);
+  if(!out&&n*Math.abs(th)<200)h+=arc(.3,n*th,'var(--hot)');
+  W.forEach((q,k)=>{const far=W.every((s,j)=>j>=k||A.abs(A.sub(s,q))>.28);if(far&&k!=1&&A.abs(q)>.3)h+=lab(q,k?'z'+sup(k):'1')});
+  h+=lab(z,'z');
+  A.$('val').textContent=`z${sup(n)} = `+A.fmt(w);
+  A.$('why').textContent=`The modulus is ${A.num(r)}${sup(n)} = ${A.num(r**n)}, and the angle is ${n} · ${deg(th)} ≈ ${deg(n*th)}.`+(out?' The point zⁿ lies outside the picture.':'');
+  A.$('list').innerHTML=W.slice(1).map((q,k)=>`z${k?sup(k+1):''} = ${A.fmt(q)}`).join('<br>');
+ }else{
+  const R=r**(1/n),W=Array.from({length:n},(_,k)=>A.polar(R,(th+2*Math.PI*k)/n));
+  h+=circ(R,'stroke="var(--second)" stroke-width="2"')+p.path(W,'fill="var(--main)" fill-opacity=".14" stroke-width="2.5"',true)+p.arrow([0,0],z,'var(--mid)',2.5)+arc(.3,th,'var(--mid)')+p.arrow([0,0],W[0],'var(--hot)',3)+W.map((q,k)=>p.dot(q,k?'':'fill="var(--hot)" r="8"')).join('')+lab(z,'z');
+  A.$('val').textContent=`${n} values, all with modulus ${A.num(R)}`;
+  A.$('why').textContent=`z has modulus ${A.num(r)} and angle ${deg(th)}. The red root has angle ${deg(th)} / ${n} ≈ ${deg(th/n)}. The next root is always ${deg(2*Math.PI/n)} further.`;
+  A.$('list').innerHTML=W.map((q,k)=>`<span${k?'':' style="color:var(--hot);font-weight:600"'}>${A.fmt(q)}</span>`).join('<br>');
+ }
+ p.draw(h)}
+const place=p.handles(P,()=>{const z=P[0];if(A.abs(z)>.02){const d=A.arg(z)-th;th+=d-2*Math.PI*Math.round(d/2/Math.PI)}draw()},['z']);
+const put=(r,t)=>{th=t;P[0]=A.polar(r,t);draw();place()};
+A.choose('pick',['Powers','Roots'],i=>{A.stop();mode=i;put(A.abs(P[0]),A.arg(P[0]))},1);
+A.slider('n',v=>{n=v;draw()},v=>A.num(v,0));
+A.$('turn').onclick=()=>{const r=A.abs(P[0])||1,t=th;A.play(6000,s=>put(r,t+2*Math.PI*s))};
+A.$('unit').onclick=()=>{A.stop();put(1,0)};
+}
+</script></body></html>

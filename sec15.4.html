@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Taylor polynomials in the complex plane</title>
+<meta name="viewport" content="width=device-width">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;600&display=swap">
+<link rel="stylesheet" href="lib/anim.css"></head><body><main>
+<h1>How far a Taylor series reaches</h1>
+<p>The shaded region shows where the Taylor polynomial of degree <i>N</i> is within 0.05 of <i>f</i>(<i>z</i>). Raise <i>N</i> and watch it fill the disk that ends at the nearest singular point.</p>
+<div class="row" id="pick" role="group" aria-label="Function"></div>
+<div class="two"><div><svg id="plane" role="group" aria-label="Complex plane with a movable center and a movable point z"></svg>
+<div class="row"><button id="go">Raise the degree</button><label for="n"><span>Degree <i>N</i> = <output id="n-v"></output></span><input type="range" id="n" min="0" max="40" step="1" value="6"></label></div></div>
+<div><div class="read"><b id="val"></b><p id="why" style="margin:0"></p></div>
+<svg id="err" role="img" aria-label="Error at z against the degree on a logarithmic scale"></svg>
+<p style="margin-top:8px">Error |<i>f</i>(<i>z</i>) − <i>P<sub>N</sub></i>(<i>z</i>)| at the point <i>z</i> for <i>N</i> = 0, 1, …, 40. The large dot is the present <i>N</i>; it stays at the edge when the error is off the scale.</p>
+<p id="num"></p></div></div>
+<section class="try"><h2>Try this</h2><ol>
+<li>Choose 1/(1 + <i>z</i>²) with center 0. The radius is 1, because of the singular points ±<i>i</i>, although the function is smooth on the whole real axis.</li>
+<li>Drag the center to about 1. The radius becomes √2 ≈ 1.41.</li>
+<li>Drag <i>z</i> from inside the circle to outside. The errors in the right picture change from falling to rising.</li>
+<li>Choose <i>e<sup>z</sup></i>. There is no singular point, and the shaded region grows without a limiting circle.</li></ol></section>
+<p><a href="index.html">All animations</a></p>
+</main><script src="lib/anim.js"></script><script>
+{
+const p=A.Plane('plane',[-3,3,-3,3]),q=A.Plane('err',[-6,41,-19,19],{grid:false,labels:['','']}),M=40,one=[1,0];
+const pows=(w,f)=>{let u=one;return Array.from({length:M+1},(_,n)=>{const v=f(u,n);u=A.mul(u,w);return v})};
+// f, singular points, Taylor coefficients at the center c
+const F=[
+ {t:'1/(1 + z²)',f:z=>A.inv(A.add(one,A.mul(z,z))),s:[[0,1],[0,-1]],a:c=>{const u=A.inv(A.sub(c,[0,1])),v=A.inv(A.add(c,[0,1]));let U=u,V=v;return Array.from({length:M+1},(_,n)=>{const d=A.mul(A.sub(U,V),[0,n%2?.5:-.5]);U=A.mul(U,u);V=A.mul(V,v);return d})}},
+ {t:'1/(1 − z)',f:z=>A.inv(A.sub(one,z)),s:[[1,0]],a:c=>{const u=A.inv(A.sub(one,c));return pows(u,w=>A.mul(w,u))}},
+ {t:'e<sup>z</sup>',f:A.exp,s:[],a:c=>{let k=A.exp(c);return Array.from({length:M+1},(_,n)=>{if(n)k=A.sc(1/n,k);return k})}}];
+let k=0,N=6;const P=[[0,0],[.6,.5]];
+const poly=(a,w,N)=>{let s=[0,0];for(let n=N;n>=0;n--)s=A.add(A.mul(s,w),a[n]);return s};
+function draw(){
+ const F0=F[k],c=P[0],z=P[1],R=Math.min(...F0.s.map(s=>A.abs(A.sub(s,c)))),far=R===Infinity;
+ if(R<.08){p.draw(F0.s.map(s=>p.cross(s)).join(''));q.draw('');A.$('val').textContent='The center is a singular point.';A.$('why').textContent='Move the center away from it.';A.$('num').textContent='';return}
+ const a=F0.a(c),h=.06;let d='';
+ for(let y=-3;y<3-1e-9;y+=h){let st=null;for(let x=-3;x<=3+1e-9;x+=h){const w=[x+h/2,y+h/2],ok=x<3-1e-9&&A.abs(A.sub(F0.f(w),poly(a,A.sub(w,c),N)))<.05;if(ok&&st===null)st=x;if(!ok&&st!==null){d+=`M${p.X(st).toFixed(1)} ${p.Y(y).toFixed(1)}H${p.X(x).toFixed(1)}V${(p.Y(y+h)-.3).toFixed(1)}H${p.X(st).toFixed(1)}Z`;st=null}}}
+ p.draw(`<path d="${d}" fill="var(--main)" fill-opacity=".3"/>`+(far?'':p.path(A.range(0,2*Math.PI,120).map(t=>A.add(c,A.polar(R,t))),'',true))+F0.s.map(s=>p.cross(s)).join('')+p.text([c[0]+.14,c[1]-.32],'z₀')+p.text([z[0]+.16,z[1]+.12],'z'));
+ const E=A.range(0,M,M).map(n=>A.abs(A.sub(F0.f(z),poly(a,A.sub(z,c),n))));let g='';
+ for(let i=-8;i<9;i+=2)g+=q.path([[0,2*i],[41,2*i]],`stroke="var(--grid)" stroke-width="${i?1:3}"`);
+ for(const[i,s]of[[6,'10⁶'],[3,'10³'],[0,'1'],[-3,'10⁻³'],[-6,'10⁻⁶']])g+=q.text([-.6,2*i-.6],s,'text-anchor="end"');
+ E.forEach((e,n)=>{const v=Math.log10(Math.max(e,1e-30));if(n===N||Math.abs(v)<9)g+=q.dot([n,2*Math.max(-9,Math.min(9,v))],n===N?'r="9" fill="var(--hot)"':'r="4"')});
+ q.draw(g+q.text([41,-18.4],'N','text-anchor="end"'));
+ const r=A.abs(A.sub(z,c));
+ A.$('val').textContent=far?'R = ∞':'R = '+A.num(R)+',  |z − z₀| = '+A.num(r);
+ A.$('why').textContent=far?'The function is entire, so the series converges for all z.':Math.abs(r-R)<.005?'z is on the circle of convergence.':r<R?'z is inside the circle of convergence. The polynomials approach f(z).':'z is outside the circle of convergence. The polynomials do not approach f(z).';
+ A.$('num').innerHTML=F0.s.some(s=>A.abs(A.sub(s,z))<.02)?'f(z) is not defined here.':`<i>f</i>(<i>z</i>) = ${A.fmt(F0.f(z),3)}<br><i>P<sub>N</sub></i>(<i>z</i>) = ${A.abs(poly(a,A.sub(z,c),N))<1e5?A.fmt(poly(a,A.sub(z,c),N),3):'very large'}`;
+}
+p.handles(P,()=>draw(),['Center','Point z']);
+const set=A.slider('n',v=>{N=v;draw()},v=>v);
+A.choose('pick',F.map(f=>`<i>${f.t}</i>`),i=>{k=i;draw()});
+A.$('go').onclick=()=>A.play(8000,s=>{const v=Math.round(M*s);if(v!==N)set(v)});
+}
+</script></body></html>

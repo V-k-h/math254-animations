@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>One boundary, many surfaces</title>
+<meta name="viewport" content="width=device-width">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;600&display=swap">
+<link rel="stylesheet" href="lib/anim.css"></head><body><main>
+<h1>One boundary, many surfaces</h1>
+<p>The surface <i>S</i> is held along the unit circle <i>C</i> in the plane <i>z</i> = 0. Bend it with the sliders. Its area changes, and so does the flux through each piece, but the total flux of curl <b>F</b> is always the circulation of <b>F</b> around <i>C</i>. Drag the picture to turn it.</p>
+<div class="row" id="pick" role="group" aria-label="Vector field"></div>
+<div class="two"><div><svg id="view" role="img" aria-label="Surface bounded by the unit circle, with arrows of the field whose flux is computed"></svg>
+<div class="row"><button id="go">Bend it</button><label for="h"><span>Height <output id="h-v"></output></span><input type="range" id="h" min="-1.2" max="1.6" step="0.02" value="0.8"></label><label for="s"><span>Lean <output id="s-v"></output></span><input type="range" id="s" min="-1" max="1" step="0.02" value="0"></label></div></div>
+<div><div class="read"><b id="val"></b><p id="more" style="margin:0"></p></div>
+<div class="read"><b id="circ"></b><p id="why" style="margin:0"></p></div>
+<p><span style="color:var(--main)">Purple pieces: positive flux, along the normal vector <b>N</b> of S.</span> <span style="color:var(--second)">Blue pieces: negative flux.</span> The stronger the color, the larger the flux per unit area. <span style="color:var(--hot)">Red arrows: <span id="leg"></span>.</span></p></div></div>
+<section class="try"><h2>Try this</h2><ol>
+<li>Take the first field, set the height to 0 and then raise it. The area grows, but the flux stays 2π, about 6.283.</li>
+<li>Take [<i>y</i>, <i>z</i>, <i>x</i>] with height 1 and lean 0. This is the paraboloid of the example in the lecture, and the flux is −π.</li>
+<li>For the same field, choose a large height. Some pieces become purple and others a stronger blue, but the total does not change.</li>
+<li>Take the last field. It is not the curl of any vector field, because its divergence is 1 and not 0. Now the flux depends on the surface.</li></ol></section>
+<p><a href="index.html">All animations</a></p>
+</main><script src="lib/anim.js"></script><script>
+{
+const {cos,sin,PI,sqrt,abs,min}=Math;
+// f: the field, c: its curl (for the last entry: a field that is not a curl)
+const F=[
+ {n:'F = [−y, x, 0]',f:p=>[-p[1],p[0],0],c:()=>[0,0,2],t:'curl F = [0, 0, 2]'},
+ {n:'F = [y, z, x]',f:p=>[p[1],p[2],p[0]],c:()=>[-1,-1,-1],t:'curl F = [−1, −1, −1]'},
+ {n:'F = [−y(1 + z), x(1 + z), 0]',f:p=>[-p[1]*(1+p[2]),p[0]*(1+p[2]),0],c:p=>[-p[0],-p[1],2+2*p[2]],t:'curl F = [−x, −y, 2 + 2z]'},
+ {n:'G = [0, 0, 1 + z], not a curl',f:null,c:p=>[0,0,1+p[2]],t:'G = [0, 0, 1 + z]'}];
+const V=A.View3('view',{scale:170,height:540,yaw:-.5,pitch:.38,center:[0,0,.25]}),dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cr=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],len=a=>sqrt(dot(a,a));
+let i=0,h=.8,s=0;
+const r=(u,v)=>[u*cos(v)+s*(1-u*u),u*sin(v),h*(1-u*u)],N=(u,v)=>cr([cos(v)-2*s*u,sin(v),-2*h*u],[-u*sin(v),u*cos(v),0]); // normal r_u x r_v, upward
+function sums(){let flux=0,area=0;const n=20,m=48;for(let a=0;a<n;a++)for(const g of[-1,1]){const u=(a+.5+g/(2*sqrt(3)))/n;for(let b=0;b<m;b++){const v=(b+.5)*2*PI/m,k=N(u,v),w=PI/(n*m);flux+=dot(F[i].c(r(u,v)),k)*w;area+=len(k)*w}}return[flux,area]}
+function circ(){let t=0;for(let b=0;b<200;b++){const v=b*2*PI/200;t+=dot(F[i].f([cos(v),sin(v),0]),[-sin(v),cos(v),0])*2*PI/200}return t}
+function draw(){
+ const[fl,ar]=sums(),f=F[i];
+ V.draw(()=>{const it=[],n=9,m=36;
+  for(let a=0;a<n;a++)for(let b=0;b<m;b++){const u=(a+.5)/n,v=(b+.5)*2*PI/m,k=N(u,v),d=dot(f.c(r(u,v)),k)/len(k),e=[[a/n,b],[(a+1)/n,b],[(a+1)/n,b+1],[a/n,b+1]].map(q=>r(q[0],q[1]*2*PI/m));it.push(V.quad(e,d>=0?'var(--main)':'var(--second)',`fill-opacity="${(.08+.24*min(2.4,abs(d))).toFixed(2)}" stroke="var(--mid)" stroke-width=".5"`))}
+  for(const[u,m2]of[[0,1],[.45,5],[.85,8]])for(let b=0;b<m2;b++){const p=r(u,b*2*PI/m2),c=f.c(p).map(x=>.22*x);if(len(c)>.02){const o=V.arrow(p,p.map((x,k)=>x+c[k]),'var(--hot)',3);it.push(o)}}
+  it.push(...Array.from({length:60},(_,b)=>V.line([r(1,b*PI/30),r(1,(b+1)*PI/30)],'var(--ink)',4)));
+  for(const v of[.2,2.3,4.4]){const o=V.arrow(r(1,v),r(1,v+.22),'var(--ink)',5);it.push(o)}
+  it.push(V.text([1.08,0,-.12],'C'));return it});
+ A.$('val').textContent=`Flux ${f.f?'of curl F':'of G'} through S: `+A.num(fl,3);
+ A.$('more').textContent=`Area of S: ${A.num(ar,3)}`;
+ A.$('circ').textContent=f.f?'Circulation of F around C: '+A.num(circ(),3):'No circulation to compare';
+ A.$('why').textContent=f.t+(f.f?'':'. The flux is π(1 + height/2).');A.$('leg').textContent=f.f?'curl F':'G'}
+const H=A.slider('h',v=>{h=v;draw()}),L=A.slider('s',v=>{s=v;draw()});
+A.choose('pick',F.map(f=>f.n),k=>{i=k;draw()});
+A.$('go').onclick=()=>A.play(8000,q=>{H(.2+1.4*sin(2*PI*q));L(.8*sin(4*PI*q))});
+}
+</script></body></html>

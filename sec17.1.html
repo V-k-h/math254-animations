@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Conformal mapping</title>
+<meta name="viewport" content="width=device-width">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;600&display=swap">
+<link rel="stylesheet" href="lib/anim.css"></head><body><main>
+<h1>Conformal mapping</h1>
+<p>Two short segments start at <i>z</i><sub>0</sub> and make the angle α. Drag <i>z</i><sub>0</sub> and compare α with the angle of their images in the <i>w</i>-plane.</p>
+<div class="row" id="pick" role="group" aria-label="Mapping"></div>
+<div class="two half"><div><h2><i>z</i>-plane</h2><svg id="z" role="group" aria-label="Square grid in the z-plane with a movable point"></svg></div>
+<div><h2><i>w</i>-plane</h2><svg id="w" role="img" aria-label="Image of the grid and of the two segments in the w-plane"></svg></div></div>
+<div class="row"><button id="go">Play the mapping</button><button id="crit">Go to a critical point</button><button id="reset">Go to 1 + 0.6 <i>i</i></button><label for="al"><span>Angle α = <output id="al-v"></output></span><input type="range" id="al" min="15" max="60" step="1" value="45"></label></div>
+<div class="read"><b id="val"></b><p id="why" style="margin:0"></p></div>
+<section class="try"><h2>Try this</h2><ol>
+<li>Drag <i>z</i><sub>0</sub> around for <i>z</i>². The images turn and change size, but their angle stays α, until <i>z</i><sub>0</sub> = 0.</li>
+<li>Go to the critical point of <i>z</i>² and then of <i>z</i>³. The angle α is multiplied by 2 and by 3.</li>
+<li>Choose <i>e<sup>z</sup></i>. It has no critical point. Vertical lines become circles and horizontal lines become rays.</li>
+<li>Choose sin <i>z</i> and go to its critical point −π/2. The angle is doubled there.</li></ol></section>
+<p><a href="index.html">All animations</a></p>
+</main><script src="lib/anim.js"></script><script>
+{
+const {add,sub,mul,div,sc,exp,sin,cos,polar,arg,abs,range,fmt,num}=A,B=1.6,b=20*Math.PI/180;
+// d: derivative, c: critical points in the picture, m: factor of the angle there, W: half width of the w picture
+const F=[
+{n:'z²',f:z=>mul(z,z),d:z=>sc(2,z),c:[[0,0]],m:2,W:5.3},
+{n:'z³',f:z=>mul(z,mul(z,z)),d:z=>sc(3,mul(z,z)),c:[[0,0]],m:3,W:6},
+{n:'e<sup>z</sup>',f:exp,d:exp,c:[],W:5.3},
+{n:'sin z',f:sin,d:cos,c:[[-Math.PI/2,0],[Math.PI/2,0]],m:2,W:3}];
+const p=A.Plane('z',[-2.1,2.1,-2.1,2.1],{grid:false});let q,k=0,al=45,P=[[1,.6]],len=.45,place=()=>{},L=[];
+const line=(a,b)=>range(0,1,48).map(t=>add(sc(1-t,a),sc(t,b)));
+for(let i=-4;i<=4;i++){const c=i*.4;L.push([[[c,-B],[c,B]],'var(--main)'],[[[-B,c],[B,c]],'var(--second)'])}
+const G=L.map(([e,c])=>[line(...e),c]);
+const grid=(pl,g)=>G.map(([l,c])=>pl.path(l.map(g),`stroke="${c}" stroke-width="2" stroke-opacity=".6"`)).join('');
+const axes=(pl,W,s)=>{let o=pl.path([[-W,0],[W,0]],'stroke="var(--mid)" stroke-width="1.5"')+pl.path([[0,-W],[0,W]],'stroke="var(--mid)" stroke-width="1.5"');for(const t of[-s,s])o+=pl.path([[t,-W/60],[t,W/60]],'stroke="var(--mid)" stroke-width="3"')+pl.text([t,-W/8],String(t).replace('-','−'),'text-anchor="middle" paint-order="stroke" stroke="var(--bg)" stroke-width="5"');return o};
+// two segments of length len from z0, their images under g, with an arc of radius r between the directions u1 and u2
+function cross(pl,g,u1,u2,r,lab){const z=P[0],a=al*Math.PI/180,s=e=>line(z,add(z,polar(len,e))).map(g),x=s(b),y=s(b+a),o=g(z),T=t=>add(o,polar(r,t)),i=l=>{for(let j=l.length-2;j>0;j--)if(abs(sub(l[48],l[j]))>r*.35)return j;return 0};
+ return pl.path(x,'stroke="var(--ink)" stroke-width="5"')+pl.path(y,'stroke="var(--hot)" stroke-width="5"')+pl.arrow(x[i(x)],x[48],'var(--ink)',4)+pl.arrow(y[i(y)],y[48],'var(--hot)',4)+(lab?pl.path(range(u1,u2,30).map(T),'stroke="var(--ink)" stroke-width="2.5"')+pl.text(add(o,polar(r*1.45,(u1+u2)/2)),lab,'text-anchor="middle" dominant-baseline="middle" paint-order="stroke" stroke="var(--bg)" stroke-width="6"'):'')+pl.dot(o,'fill="var(--ink)" r="5"')}
+function draw(s=1){
+ const f=F[k],a=al*Math.PI/180,near=f.c.find(c=>abs(sub(c,P[0]))<.07);if(near)P[0]=[...near];len=near?1:.45;
+ const g=s===1?f.f:z=>add(sc(1-s,z),sc(s,f.f(z))),z=P[0],d=near?[0,0]:f.d(z);
+ // directions of the image tangents: exact argument of f' if f' is not 0, small chords at a critical point
+ const h=1e-3,c1=sub(f.f(add(z,polar(h,b))),f.f(z)),c2=sub(f.f(add(z,polar(h,b+a))),f.f(z));
+ const u1=near?arg(c1):arg(d)+b,ang=near?((arg(div(c2,c1))+2*Math.PI)%(2*Math.PI)):arg(div(mul(d,polar(1,b+a)),mul(d,polar(1,b))));
+ p.draw(axes(p,2.1,1)+grid(p,z=>z)+cross(p,z=>z,b,b+a,.26,'α'));
+ q.draw(axes(q,f.W,f.W>4?4:2)+grid(q,g)+cross(q,g,u1,u1+ang,near?f.W*.09:Math.max(f.W*.05,Math.min(f.W*.12,.26*abs(d))),s===1?num(ang*180/Math.PI,0)+'°':''));
+ A.$('val').innerHTML='α = '+al+'°,&ensp;image angle = '+num(ang*180/Math.PI,0)+'°';
+ A.$('why').innerHTML='z<sub>0</sub> = '+fmt(z)+',&ensp;f′(z<sub>0</sub>) = '+fmt(d)+'. '+(near?'This is a critical point: the angle is multiplied by '+f.m+', so the mapping is not conformal here. (The segments are drawn longer at this point.)':'The images are turned by arg f′(z<sub>0</sub>) = '+num(arg(d)*180/Math.PI,0)+'° and magnified by about |f′(z<sub>0</sub>)| = '+num(abs(d))+'. The angle is preserved.')}
+const go=()=>{draw();place()};
+place=p.handles(P,()=>{P[0]=P[0].map(v=>Math.max(-B,Math.min(B,v)));draw()},['Point z0']);
+A.choose('pick',F.map(f=>f.n),i=>{A.stop();k=i;const W=F[i].W;q=A.Plane('w',[-W,W,-W,W],{grid:false,labels:['u','v']});A.$('crit').disabled=!F[i].c.length;A.$('crit').style.opacity=F[i].c.length?1:.4;go()});
+A.slider('al',v=>{al=v;draw()},v=>v+'°');
+A.$('go').onclick=()=>A.play(4000,s=>draw(s));
+A.$('crit').onclick=()=>{A.stop();P[0]=[...F[k].c[0]];go()};
+A.$('reset').onclick=()=>{A.stop();P[0]=[1,.6];go()};
+}
+</script></body></html>

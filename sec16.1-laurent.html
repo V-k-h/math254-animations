@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>One function, several Laurent series</title>
+<meta name="viewport" content="width=device-width">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;600&display=swap">
+<link rel="stylesheet" href="lib/anim.css"><style>.ser{font:500 21px/1.7 Spectral,Georgia,serif;overflow-wrap:anywhere}</style></head><body><main>
+<h1>One function, several Laurent series</h1>
+<p>Drag <i>z</i>. The function <i>f</i>(<i>z</i>) = <i>z</i>/(<i>z</i>² − 3<i>z</i> + 2) has singular points 1 and 2. Each annulus between singular points has its own series. The dark region shows where the sum of the terms from −<i>N</i> to <i>N</i> is within 0.1 of <i>f</i>(<i>z</i>).</p>
+<div class="row" id="pick" role="group" aria-label="Center of the series"></div>
+<div class="two"><div><svg id="plane" role="group" aria-label="Complex plane with the annuli and a movable point z"></svg>
+<div class="row"><button id="go">Move z outward</button><label for="n"><span>Powers from −<i>N</i> to <i>N</i>, <i>N</i> = <output id="n-v"></output></span><input type="range" id="n" min="1" max="30" step="1" value="15"></label></div></div>
+<div><div class="read"><b id="val"></b><p id="why" style="margin:0"></p></div>
+<h2>The series in this region</h2><p class="ser" id="ser"></p>
+<h2>At the point <i>z</i></h2><p id="num"></p></div></div>
+<section class="try"><h2>Try this</h2><ol>
+<li>Press “Move z outward” with center 0. The series changes at |<i>z</i>| = 1 and at |<i>z</i>| = 2.</li>
+<li>Put <i>z</i> in the disk |<i>z</i>| &lt; 1. There are no negative powers: this is the Taylor series.</li>
+<li>Put <i>z</i> outside |<i>z</i>| = 2. Now there are only negative powers.</li>
+<li>Raise <i>N</i>. The dark region fills the annulus, but it never passes the circles.</li>
+<li>Choose center 1. Close to 1 there is a single negative power, −1/(<i>z</i> − 1).</li></ol></section>
+<p><a href="index.html">All animations</a></p>
+</main><script src="lib/anim.js"></script><script>
+{
+const p=A.Plane('plane',[-3.6,3.6,-3.6,3.6]),f=z=>A.sub(A.div([2,0],A.sub(z,[2,0])),A.inv(A.sub(z,[1,0])));
+// for each center: list of regions r0<|z-c|<r1 with coefficient a(n) of (z-c)^n
+const C=[{c:[0,0],v:'z',G:[
+ {r:[0,1],t:'|z| < 1',a:n=>n<0?0:1-2**-n},
+ {r:[1,2],t:'1 < |z| < 2',a:n=>n<0?-1:-(2**-n)},
+ {r:[2,9],t:'|z| > 2',a:n=>n<0?2**-n-1:0}]},
+ {c:[1,0],v:'(z − 1)',G:[
+ {r:[0,1],t:'0 < |z − 1| < 1',a:n=>n===-1?-1:n<0?0:-2},
+ {r:[1,9],t:'|z − 1| > 1',a:n=>n===-1?1:n<0?2:0}]}];
+let k=0,N=15;const P=[[1.2,.9]];
+const pow=(w,n)=>A.polar(A.abs(w)**n,n*A.arg(w));
+const sum=(a,w)=>{let s=[0,0];for(let n=-N;n<=N;n++){const c=a(n);if(c)s=A.add(s,A.sc(c,pow(w,n)))}return s};
+const sup=n=>n===1?'':`<sup>${n}</sup>`;
+function series(g,v){ // the first terms written out, negative powers on the left
+ let o='';const L=[];for(let n=-3;n<=3;n++){const c=g.a(n);if(c)L.push([n,c])}
+ L.forEach(([n,c],i)=>{const m=Math.abs(c),s=c<0?(i?' − ':'−'):(i?' + ':'');
+  o+=(s.startsWith(' ')?' ':'')+'<span style="white-space:nowrap">'+s.trim()+(i?' ':'')+(n<0?`${m}/${v}${sup(-n)}`:n===0?m:(m>1?m+' ':m<1&&1/m%1?`(${m*2**n}/${2**n}) `:'')+v+sup(n)+(m<1&&1/m%1===0?'/'+1/m:''))+'</span>'});
+ return(g.a(-4)?'… ':'')+(g.a(-4)&&L[0][1]>0?'+ ':'')+o+(g.a(4)?(g.a(4)<0?' − …':' + …'):'')}
+function draw(){
+ const S=C[k],z=P[0],w=A.sub(z,S.c),r=A.abs(w),i=S.G.findIndex(g=>r<g.r[1]),g=S.G[i],edge=S.G.some(g=>g.r[1]<9&&Math.abs(r-g.r[1])<.012)||(k===1&&r<.02);
+ const ring=q=>A.range(0,2*Math.PI,90).map(t=>A.add(S.c,A.polar(q,t))),D=(q)=>'M'+ring(q).map(u=>p.X(u[0]).toFixed(1)+' '+p.Y(u[1]).toFixed(1)).join('L')+'Z';
+ let d='';const h=.08,B=3.6;
+ if(!edge)for(let y=-B;y<B-1e-9;y+=h){let st=null;for(let x=-B;x<=B+1e-9;x+=h){const u=[x+h/2,y+h/2],v=A.sub(u,S.c),ok=x<B-1e-9&&A.abs(A.sub(f(u),sum(g.a,v)))<.1;if(ok&&st===null)st=x;if(!ok&&st!==null){d+=`M${p.X(st).toFixed(1)} ${p.Y(y).toFixed(1)}H${p.X(x).toFixed(1)}V${(p.Y(y+h)-.3).toFixed(1)}H${p.X(st).toFixed(1)}Z`;st=null}}}
+ const reg=edge?'':`<path fill="var(--main)" fill-opacity=".13" fill-rule="evenodd" d="${g.r[1]>8?'M0 0H600V600H0Z':D(g.r[1])}${g.r[0]?D(g.r[0]):''}"/>`;
+ p.draw(reg+`<path d="${d}" fill="var(--main)" fill-opacity=".33"/>`+S.G.filter(g=>g.r[1]<9).map(g=>p.path(ring(g.r[1]),'',true)).join('')+p.path([S.c,z],'stroke="var(--mid)" stroke-dasharray="6 6" stroke-width="2"')+p.cross([1,0])+p.cross([2,0])+p.text([1.08,-.42],'1')+p.text([2.08,-.42],'2')+p.dot(S.c,'r="4" fill="var(--ink)"')+p.text([z[0]+.18,z[1]+.14],'z'));
+ A.$('val').textContent=edge?'No series here':g.t;
+ A.$('why').textContent=edge?(r<.02?'z is the center, a singular point.':'z is on a circle through a singular point. Neither neighbouring series converges to f(z) here.'):g.a(-1)===0&&g.a(-2)===0?'No negative powers: a Taylor series.':g.a(0)===0&&g.a(1)===0?'Only negative powers.':'Negative and nonnegative powers.';
+ A.$('ser').innerHTML=edge?'':'<i>f</i>(z) = '+series(g,S.v);
+ if(edge){A.$('num').textContent='';return}
+ const s=sum(g.a,w),F=f(z);A.$('num').innerHTML=`<i>f</i>(<i>z</i>) = ${A.fmt(F,4)}<br>sum for <i>N</i> = ${N}: ${A.fmt(s,4)}<br>error: ${A.abs(A.sub(s,F)).toExponential(1).replace(/e([+-])(\d+)/,(m,a,b)=>'·10<sup>'+(a==='-'?'−':'')+b+'</sup>')}`;
+}
+const place=p.handles(P,()=>draw(),['Point z']);
+A.slider('n',v=>{N=v;draw()},v=>v);
+A.choose('pick',['Center 0','Center 1'],i=>{k=i;draw()});
+A.$('go').onclick=()=>A.play(8000,s=>{P[0]=A.add(C[k].c,A.polar(.15+(k?2.3:3.2)*s,.65));place();draw()});
+}
+</script></body></html>

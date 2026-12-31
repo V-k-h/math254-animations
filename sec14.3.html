@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Cauchy's integral formula</title>
+<meta name="viewport" content="width=device-width">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;600&display=swap">
+<link rel="stylesheet" href="lib/anim.css"></head><body><main>
+<h1>Cauchy's integral formula</h1>
+<p>Drag the point <i>z</i><sub>0</sub>. The integral uses only the values of <i>f</i> on the contour <i>C</i>. When <i>z</i><sub>0</sub> is inside <i>C</i> and <i>f</i> is analytic, it returns <i>f</i>(<i>z</i><sub>0</sub>).</p>
+<div class="row" id="fs" role="group" aria-label="Function"></div>
+<div class="two"><div><svg id="plane" role="group" aria-label="Contour C and the movable point z0"></svg>
+<div class="row"><span id="cs" class="row" style="margin:0" role="group" aria-label="Contour"></span><button id="go">Move z₀ across C</button></div></div>
+<div><div class="read"><b id="val" style="font-size:clamp(18px,2vw,23px)"></b><b id="fz" style="font-size:clamp(18px,2vw,23px)"></b><p id="why" style="margin:0;min-height:4.7em"></p></div>
+<h2>The integral as it accumulates</h2>
+<svg id="acc" role="img" aria-label="Running value of the integral and the value f(z0)"></svg>
+<p style="margin-top:8px">The curve adds <i>f</i>(<i>z</i>) d<i>z</i> / (2π<i>i</i>(<i>z</i> − <i>z</i><sub>0</sub>)) once around <i>C</i>, starting at 0. The red arrow is the total, and the blue ring is <i>f</i>(<i>z</i><sub>0</sub>).</p></div></div>
+<section class="try"><h2>Try this</h2><ol>
+<li>Choose <i>e<sup>z</sup></i> and drag <i>z</i><sub>0</sub> inside <i>C</i>. The arrow always ends at the blue ring.</li>
+<li>Press “Move <i>z</i><sub>0</sub> across <i>C</i>”. The integral jumps from <i>f</i>(<i>z</i><sub>0</sub>) to 0 when <i>z</i><sub>0</sub> leaves the contour, although <i>f</i>(<i>z</i><sub>0</sub>) changes smoothly.</li>
+<li>Choose any of the first three functions, keep <i>z</i><sub>0</sub> fixed inside all three contours and change the contour. The curve changes, but the total does not.</li>
+<li>Choose the conjugate <i>z̄</i>, which is not analytic, and the circle. The integral is 0 for every <i>z</i><sub>0</sub> inside, so the formula fails unless <i>z</i><sub>0</sub> = 0.</li></ol></section>
+<p><a href="index.html">All animations</a></p>
+</main><script src="lib/anim.js"></script><script>
+{
+const p=A.Plane('plane',[-3,3,-3,3]),P=[[.6,.5]],TAU=2*Math.PI;
+const F=[{n:'e<sup>z</sup>',f:A.exp},{n:'z² + 1',f:z=>A.add(A.mul(z,z),[1,0])},{n:'sin z',f:A.sin},{n:'z̄',f:z=>[z[0],-z[1]],no:1}];
+const sq=t=>{const s=t/TAU*4,k=Math.min(3,Math.floor(s)),u=3.2*(s-k)-1.6;return[[1.6,u],[-u,1.6],[-1.6,-u],[u,-1.6]][k]};
+const C=[t=>A.polar(1.8,t),t=>[2.3*Math.cos(t),1.2*Math.sin(t)],sq];
+let k=0,c=0,ready=0;
+function draw(){if(!ready)return;
+ const z0=P[0],f=F[k].f,Z=C[c],Q=A.range(0,TAU,1600).map(Z),w=f(z0);
+ let turn=0,near=9;for(let i=1;i<Q.length;i++){const a=A.sub(Q[i-1],z0),b=A.sub(Q[i],z0);near=Math.min(near,A.abs(b));turn+=Math.atan2(a[0]*b[1]-a[1]*b[0],a[0]*b[0]+a[1]*b[1])}
+ const inn=Math.round(turn/TAU)===1,m=C[c](.6),d=A.sub(C[c](.62),m),e=A.add(m,A.sc(.22/A.abs(d),d));
+ p.draw(p.path(Q,'fill="var(--main)" fill-opacity=".14" stroke-width="4"',true)+p.arrow(m,e,'var(--main)',4)+p.text(A.add(A.sc(1.13,C[c](2.2)),[-.12,0]),'C')+p.text(A.add(z0,[.14,.16]),'z₀'));
+ A.$('fz').innerHTML='f(z₀) = '+A.fmt(w);
+ if(near<.04){A.$('val').innerHTML='not defined';A.$('why').textContent='z₀ lies on C, or too close to tell. The integrand is not defined there.';A.$('acc').innerHTML='';return}
+ const T=A.integrate(z=>A.div(f(z),A.mul([0,TAU],A.sub(z,z0))),Z,0,TAU,1600),t=T[1600];
+ A.$('val').innerHTML='1/(2πi) ∮ f(z)/(z − z₀) dz = '+A.fmt(t);
+ A.$('why').textContent=F[k].no?'z̄ is not analytic, so Cauchy’s integral formula does not apply. Compare the two values.':inn?'z₀ is inside C and f is analytic, so the integral returns f(z₀).':'z₀ is outside C. Then f(z)/(z − z₀) is analytic on and inside C, and the integral is 0 by Cauchy’s integral theorem.';
+ let r=1;for(const q of[...T,w])r=Math.max(r,Math.abs(q[0])/1.4,Math.abs(q[1]));r*=1.12;
+ const a=A.Plane('acc',[-1.4*r,1.4*r,-r,r],{labels:['Re','Im'],step:r>12?5:r>5?2:1});
+ a.draw(a.path(T)+a.arrow([0,0],t)+a.dot(w,'r="8" fill="none" stroke="var(--second)" stroke-width="4"'));
+}
+p.handles(P,draw,['Point z0']);const place=z=>{P[0]=z;draw();const h=p.el.querySelector('.h');h.setAttribute('cx',p.X(z[0]));h.setAttribute('cy',p.Y(z[1]))};
+A.choose('fs',F.map(f=>'<span class="m">'+f.n+'</span>'),i=>{k=i;draw()});
+A.choose('cs',['Circle','Ellipse','Square'],i=>{c=i;draw()});
+A.$('go').onclick=()=>A.play(7000,s=>place([-.4+3.1*s,.5]));
+ready=1;draw();
+}
+</script></body></html>

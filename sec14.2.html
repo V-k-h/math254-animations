@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Deforming a contour</title>
+<meta name="claude:search" content="Interactive animation of Cauchy's integral theorem. Drag a closed contour in the complex plane and watch its integral stay constant until the contour crosses a singularity. A second picture shows the running integral as a path that closes exactly when the integral is zero. White page with purple contour; a complex analysis applet.">
+<meta name="viewport" content="width=device-width">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15111b);--ink:light-dark(#17121f,#f1edf7);--soft:light-dark(#f1e8fb,#271d36);--main:light-dark(#8a35d0,#c08bf2);--hot:light-dark(#d4351c,#ff7a5c);--grid:light-dark(#e3dfe8,#352d40);--mid:light-dark(#5f5769,#b5abc2)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1180px;margin:auto;padding:28px max(16px,3vw) 48px}
+h1{font:600 clamp(32px,5vw,48px)/1.05 Spectral,Georgia,serif;margin:0 0 8px}
+h2{font:600 22px/1.2 Spectral,Georgia,serif;margin:0 0 6px}
+p{margin:0 0 12px;max-width:68ch}
+i,.m{font-family:Spectral,Georgia,serif;font-style:italic}
+.two{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:28px;margin-top:18px}
+svg{display:block;width:100%;height:auto;background:var(--bg);border:1px solid var(--grid)}
+#plane{touch-action:none;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+button{font:600 16px Inter,system-ui,sans-serif;min-height:44px;padding:8px 14px;border:1.5px solid var(--main);background:var(--bg);color:var(--ink);border-radius:4px;cursor:pointer}
+button[aria-pressed=true]{background:var(--main);color:var(--bg)}
+button:focus-visible,.h:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+#val{font:600 clamp(24px,3.4vw,34px)/1.2 Spectral,Georgia,serif;font-variant-numeric:tabular-nums;margin:0 0 4px}
+#why{min-height:4.7em}
+.read{background:var(--soft);padding:16px 18px;margin-bottom:18px}
+.h{fill:var(--bg);stroke:var(--main);stroke-width:4;cursor:grab}
+.try{margin-top:32px}ol{padding-left:22px;max-width:75ch}li{margin-bottom:8px}
+svg text{fill:var(--ink);font:italic 22px Spectral,Georgia,serif}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
+</style></head><body><main>
+<h1>Deforming a contour</h1>
+<p>Drag the dots to bend the contour <i>C</i>, or drag its inside to move it. Its integral changes only when <i>C</i> crosses a point where <i>f</i> is not analytic.</p>
+<div class="row" id="fs" role="group" aria-label="Function"></div>
+<div class="two"><div>
+<svg id="plane" viewBox="0 0 600 600" role="group" aria-label="Complex plane with a movable contour"></svg>
+<div class="row" style="margin-top:12px"><button id="slide">Slide across</button><button id="shrink">Shrink</button><button id="bend">Wobble</button><button id="reset">Unit circle</button></div>
+</div><div>
+<div class="read" aria-live="off"><div id="val"></div><p id="why" style="margin:0"></p></div>
+<h2>The integral as it accumulates</h2>
+<svg id="acc" viewBox="0 0 420 300" role="img" aria-label="Running value of the integral along the contour"></svg>
+<p style="margin-top:8px">Start at the open dot and go once around <i>C</i>, adding <i>f</i>(<i>z</i>) d<i>z</i>. The path returns to its start exactly when the integral is zero. The red arrow is the total.</p>
+</div></div>
+<section class="try"><h2>Try this</h2><ol>
+<li>Choose 1/<i>z</i> and press Wobble. The shape changes, but the integral stays 2π<i>i</i>.</li>
+<li>Press Slide across. Note where the integral jumps from 0 to 2π<i>i</i> and back.</li>
+<li>Choose 1/<i>z</i>². The contour encloses a singularity, yet the integral is 0. So Cauchy's theorem gives a sufficient condition, not a necessary one.</li>
+<li>Choose the conjugate <i>z̄</i>. It is analytic nowhere, and the integral changes whenever the enclosed area does.</li>
+<li>Choose 1/(<i>z</i>² + 2) and enclose one singularity, then both.</li></ol></section>
+<p><a href="index.html">All animations</a></p>
+</main><script>
+{
+const $=i=>document.getElementById(i),R=Math.SQRT2;
+const inv=([a,b])=>{const d=a*a+b*b;return[a/d,-b/d]},mul=([a,b],[c,d])=>[a*c-b*d,a*d+b*c];
+// each singularity: [x, y, label]
+const F=[
+ {n:'1/z',f:inv,s:[[0,0,'0']]},
+ {n:'1/z²',f:z=>inv(mul(z,z)),s:[[0,0,'0']]},
+ {n:'eᶻ',f:([a,b])=>[Math.exp(a)*Math.cos(b),Math.exp(a)*Math.sin(b)],s:[]},
+ {n:'1/(z² + 2)',f:z=>{const q=mul(z,z);return inv([q[0]+2,q[1]])},s:[[0,R,'√2 i'],[0,-R,'−√2 i']]},
+ {n:'z̄',f:([a,b])=>[a,-b],s:[],no:1}];
+const N=8,M=60,circle=(r=1,x=0,y=0)=>Array.from({length:N},(_,k)=>[x+r*Math.cos(k*Math.PI/4),y+r*Math.sin(k*Math.PI/4)]);
+let cur=0,P=circle().map(([x,y],k)=>{const r=1.55+.35*Math.sin(3*k*Math.PI/4+1);return[x*r+.3,y*r]}),anim=0;
+const X=x=>300+x*95,Y=y=>300-y*95;
+// closed smooth curve: trigonometric interpolation through the 8 control points
+function curve(P){
+ const c=[];for(let k=-4;k<=4;k++){let a=0,b=0;P.forEach(([x,y],j)=>{const t=-k*j*Math.PI/4,C=Math.cos(t),S=Math.sin(t);a+=x*C-y*S;b+=x*S+y*C});const w=Math.abs(k)===4?.5/N:1/N;c.push([k,a*w,b*w])}
+ return Array.from({length:N*M+1},(_,i)=>{const t=2*Math.PI*i/(N*M);let x=0,y=0,u=0,v=0;for(const[k,a,b]of c){const C=Math.cos(k*t),S=Math.sin(k*t),p=a*C-b*S,q=a*S+b*C;x+=p;y+=q;u-=k*q;v+=k*p}return[x,y,u,v]})}
+function integrate(f,Q){const h=2*Math.PI/(N*M),g=Q.map(([x,y,u,v])=>mul(f([x,y]),[u,v]));let s=[0,0];const A=[[0,0]];for(let i=1;i<Q.length;i++){s=[s[0]+h*(g[i][0]+g[i-1][0])/2,s[1]+h*(g[i][1]+g[i-1][1])/2];A.push(s)}return A}
+function winding(Q,[a,b]){let t=0;for(let i=1;i<Q.length;i++){const x=Q[i-1][0]-a,y=Q[i-1][1]-b,u=Q[i][0]-a,v=Q[i][1]-b;t+=Math.atan2(x*v-y*u,x*u+y*v)}return Math.round(t/2/Math.PI)}
+const num=v=>(Math.abs(v)<.005?0:v).toFixed(2).replace('-','−');
+const fmt=([a,b])=>{const A=num(a),B=num(Math.abs(b));return A==='0.00'&&B==='0.00'?'0':B==='0.00'?A:A==='0.00'?(b<0?'−':'')+B+' i':A+(b<0?' − ':' + ')+B+' i'};
+let grid='';for(let k=-3;k<=3;k++)grid+=`<path d="M${X(k)} 0V600M0 ${Y(k)}H600" stroke="var(--grid)" stroke-width="${k?1:2.5}"/>`;
+$('plane').innerHTML=grid+'<text x="575" y="290">x</text><text x="310" y="22">y</text><path id="body" fill="var(--main)" fill-opacity=".16" style="cursor:move"/><path id="c" fill="none" stroke="var(--main)" stroke-width="4" pointer-events="none"/><path id="arr" fill="var(--main)" pointer-events="none"/><g id="sing" pointer-events="none"></g>'+P.map((_,k)=>`<circle class="h" r="10" data-k="${k}" tabindex="0" role="button" aria-label="Contour point ${k+1}, move with arrow keys"/>`).join('');
+const H=[...document.querySelectorAll('.h')];
+function draw(){
+ const fn=F[cur],Q=curve(P),d='M'+Q.map(q=>X(q[0]).toFixed(1)+' '+Y(q[1]).toFixed(1)).join('L')+'Z';
+ $('c').setAttribute('d',d);$('body').setAttribute('d',d);
+ const q=Q[30],L=Math.hypot(q[2],q[3])||1,u=q[2]/L,v=-q[3]/L,x=X(q[0]),y=Y(q[1]);
+ $('arr').setAttribute('d',`M${x+u*16} ${y+v*16}L${x-u*10-v*10} ${y-v*10+u*10}L${x-u*10+v*10} ${y-v*10-u*10}Z`);
+ H.forEach((h,k)=>{h.setAttribute('cx',X(P[k][0]));h.setAttribute('cy',Y(P[k][1]))});
+ $('sing').innerHTML=fn.s.map(([a,b,t])=>`<path d="M${X(a)-8} ${Y(b)-8}l16 16m0 -16l-16 16" stroke="var(--hot)" stroke-width="4"/><text x="${X(a)+14}" y="${Y(b)-12}">${t}</text>`).join('');
+ const near=fn.s.some(([a,b])=>Q.some(q=>Math.hypot(q[0]-a,q[1]-b)<.05));
+ if(near){$('val').textContent='not defined';$('why').textContent='C passes through a singularity (or too close to tell).';$('acc').innerHTML='';return}
+ const A=integrate(fn.f,Q),T=A[A.length-1],W=fn.s.map(s=>winding(Q,s)),inn=W.filter(w=>w).length;
+ $('val').innerHTML='∮<sub>C</sub> f(z) dz = '+fmt(T);
+ $('why').textContent=fn.no?'f is not analytic at any point, so Cauchy’s theorem does not apply. The integral is 2i times the area enclosed by C.':
+  !fn.s.length?'f is entire, so the integral is 0 for every closed contour.':
+  !inn?'No singularity is inside C, so Cauchy’s theorem gives 0.':
+  W.some(w=>w<0||w>1)?'C crosses itself or runs clockwise around a singularity, so it is not a simple counterclockwise contour.':
+  cur===1?'The singularity 0 is inside C, so Cauchy’s theorem does not apply. The integral is 0 anyway.':
+  cur===0?'The singularity 0 is inside C. The integral is 2πi ≈ 6.28 i for every such contour.':
+  inn===2?'Both singularities are inside C. Their contributions cancel.':'One singularity is inside C. The integral keeps this value until C crosses a singularity.';
+ let r=.5;for(const a of A)r=Math.max(r,Math.abs(a[0])/1.5,Math.abs(a[1]));
+ const s=125/r,x2=a=>210+a[0]*s,y2=a=>150-a[1]*s,ax=x2(T),ay=y2(T),l=Math.hypot(ax-210,ay-150);
+ let o='<path d="M0 150H420M210 0V300" stroke="var(--grid)" stroke-width="2"/><path fill="none" stroke="var(--main)" stroke-width="3" d="M'+A.map(a=>x2(a).toFixed(1)+' '+y2(a).toFixed(1)).join('L')+'"/>';
+ if(l>5){const p=(ax-210)/l,w=(ay-150)/l;o+=`<path d="M210 150L${ax-p*12} ${ay-w*12}" stroke="var(--hot)" stroke-width="4"/><path fill="var(--hot)" d="M${ax} ${ay}L${ax-p*15-w*8} ${ay-w*15+p*8}L${ax-p*15+w*8} ${ay-w*15-p*8}Z"/>`}
+ $('acc').innerHTML=o+'<circle cx="210" cy="150" r="6" fill="var(--bg)" stroke="var(--ink)" stroke-width="3"/><text x="382" y="142">Re</text><text x="218" y="20">Im</text>'}
+function pick(i){cur=i;[...$('fs').children].forEach((b,k)=>b.setAttribute('aria-pressed',k===i));draw()}
+$('fs').innerHTML=F.map((f,i)=>`<button id="f${i}" class="m">${f.n}</button>`).join('');
+[...$('fs').children].forEach((b,i)=>b.onclick=()=>pick(i));
+function stop(){cancelAnimationFrame(anim)}
+function play(ms,at){stop();if(matchMedia('(prefers-reduced-motion:reduce)').matches){P=at(1);draw();return}let t0;const go=t=>{t0??=t;const s=Math.min(1,(t-t0)/ms);P=at(s);draw();if(s<1)anim=requestAnimationFrame(go)};anim=requestAnimationFrame(go)}
+$('reset').onclick=()=>{stop();P=circle();draw()};
+$('slide').onclick=()=>play(7000,s=>circle(.8,-2.1+4.2*s,cur===3?R:.15));
+$('shrink').onclick=()=>{const Z=P.map(p=>[...p]),c=[0,1].map(i=>Z.reduce((a,p)=>a+p[i],0)/N);play(4000,s=>Z.map(p=>p.map((v,i)=>c[i]+(v-c[i])*(1-.85*s))))};
+$('bend').onclick=()=>play(6000,s=>circle().map(([x,y],k)=>{const r=1.5-.5*Math.cos(2*Math.PI*s)+.4*Math.sin(2*Math.PI*s)*Math.sin(3*k*Math.PI/4+4*s);return[x*r,y*r]}));
+const at=e=>{const r=$('plane').getBoundingClientRect();return[((e.clientX-r.left)/r.width*600-300)/95,(300-(e.clientY-r.top)/r.height*600)/95]};
+const lim=v=>Math.max(-3,Math.min(3,v));let g=null;
+$('plane').addEventListener('pointerdown',e=>{const k=e.target.dataset?.k;if(k==null&&e.target.id!=='body')return;stop();g={k,z:at(e),P:P.map(p=>[...p])};$('plane').setPointerCapture(e.pointerId)});
+$('plane').addEventListener('pointermove',e=>{if(!g)return;const z=at(e);if(g.k!=null)P[g.k]=z.map(lim);else P=g.P.map(p=>[lim(p[0]+z[0]-g.z[0]),lim(p[1]+z[1]-g.z[1])]);draw()});
+for(const n of['pointerup','pointercancel'])$('plane').addEventListener(n,()=>g=null);
+H.forEach((h,k)=>h.addEventListener('keydown',e=>{const m={ArrowLeft:[-.1,0],ArrowRight:[.1,0],ArrowUp:[0,.1],ArrowDown:[0,-.1]}[e.key];if(!m)return;e.preventDefault();stop();P[k]=[lim(P[k][0]+m[0]),lim(P[k][1]+m[1])];draw()}));
+pick(0);
+}
+</script></body></html>

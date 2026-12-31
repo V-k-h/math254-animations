@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Branches of the logarithm</title>
+<meta name="viewport" content="width=device-width">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;600&display=swap">
+<link rel="stylesheet" href="lib/anim.css"></head><body><main>
+<h1>Branches of the logarithm</h1>
+<p>Drag <i>z</i> around the origin. The blue dot is the principal value Ln <i>z</i>. The red ring marks a value of ln <i>z</i> that we follow without any jump.</p>
+<div class="row"><button id="ccw">Go around once</button><button id="cw">Go back around</button><button id="far">Move away from 0</button><button id="reset">Reset</button></div>
+<div class="two half"><div><h2><i>z</i>-plane</h2><svg id="zp" role="group" aria-label="z-plane with branch cut and a movable point"></svg>
+<div class="read" style="margin-top:14px"><b id="val"></b><p id="why" style="margin:0"></p></div></div>
+<div><h2>Values of ln <i>z</i></h2><svg id="wp" role="img" aria-label="Values of the logarithm, one in each horizontal strip of width 2 pi"></svg></div></div>
+<p style="margin-top:10px">Left: the thick red half-line is the branch cut. Right: every dot is a value of ln <i>z</i>, one in each strip of width 2π. The shaded strip −π &lt; Im <i>w</i> ≤ π contains Ln <i>z</i>.</p>
+<section class="try"><h2>Try this</h2><ol>
+<li>Press Go around once. <i>z</i> returns to its starting point, but the followed value is larger by 2π<i>i</i>: it is now on the next branch.</li>
+<li>Drag <i>z</i> slowly down across the branch cut. Ln <i>z</i> jumps from the top of the shaded strip to the bottom. The red ring does not jump.</li>
+<li>Move <i>z</i> in a small circle that does not enclose 0. The followed value returns to where it started.</li>
+<li>Press Move away from 0. All the values move to the right together, because their common real part is ln |<i>z</i>|.</li></ol></section>
+<p><a href="index.html">All animations</a></p>
+</main><script src="lib/anim.js"></script><script>
+{
+const pi=Math.PI,T=2*pi,z=A.Plane('zp',[-4,4,-4,4]),w=A.Plane('wp',[-5,5,-6.5,10.4],{labels:['u','v']}),P=[A.polar(2,.6)];
+let th=.6,trail=[]; // th: followed argument
+function draw(){
+ if(A.abs(P[0])<.1)P[0]=A.polar(.1,th);
+ const r=A.abs(P[0]);let p=A.arg(P[0]);if(p<=-pi+1e-9)p=pi;
+ th+=(d=>d-T*Math.round(d/T))(p-th);const L=[Math.log(r),p],F=[L[0],th],n=Math.round((th-p)/T);
+ trail.push(F);if(trail.length>500)trail.shift();
+ z.draw('<path d="M0 300H300" stroke="var(--hot)" stroke-width="7" opacity=".55"/>'+z.path([[0,0],P[0]],'stroke="var(--mid)" stroke-width="2"')+z.path(A.range(0,p,60).map(t=>A.polar(.6,t)),'stroke="var(--second)"')+z.dot([0,0],'fill="var(--ink)" r="4"')+z.text([.25,.75],'Arg z')+z.text(A.add(P[0],[.2,.25]),'z'));
+ let s=w.path([[-5,-pi],[5,-pi],[5,pi],[-5,pi]],'fill="var(--soft)" stroke="none"',true)+w.path([[0,-6.5],[0,10.4]],'stroke="var(--grid)" stroke-width="2.5"')+w.path([[-5,0],[5,0]],'stroke="var(--grid)" stroke-width="2.5"')+w.text([4.6,.2],'u');
+ for(const[y,t]of[[-pi,'−πi'],[pi,'πi'],[3*pi,'3πi']])s+=w.path([[-5,y],[5,y]],'stroke="var(--mid)" stroke-width="2"'+(y<0?' stroke-dasharray="7 6"':''))+w.text([-4.8,y-.65],t);
+ s+=w.path(trail,'stroke="var(--hot)" stroke-width="2"');
+ for(let k=-2;k<=2;k++)s+=w.dot([L[0],p+k*T],'r="6" fill="var(--mid)"');
+ s+=w.dot(L,'r="9" fill="var(--second)"')+w.path(A.range(0,T,24).map(t=>A.add(F,A.polar(.27,t))),'stroke="var(--hot)" stroke-width="5"',true)+w.text([L[0]+.45,L[1]-.2],'Ln z');
+ w.draw(s);
+ A.$('val').innerHTML='Ln z = '+A.fmt(L)+'<br>followed value = '+A.fmt(F);
+ A.$('why').innerHTML='z = '+A.fmt(P[0])+', |z| = '+A.num(r)+'<br>followed value = Ln z'+(n?(n<0?' − ':' + ')+2*Math.abs(n)+'πi':', the principal value')+(th>10.4||th<-6.5?'<br>The followed value is outside the picture.':'')}
+const place=z.handles(P,draw,['The point z']);
+draw();
+const turn=d=>{const r=Math.min(3.8,A.abs(P[0])),a=th;A.play(6000,s=>{P[0]=A.polar(r,a+d*T*s);draw();place()})};
+A.$('ccw').onclick=()=>turn(1);A.$('cw').onclick=()=>turn(-1);
+A.$('far').onclick=()=>{const a=th;trail=[];A.play(4000,s=>{P[0]=A.polar(.3*(3.8/.3)**s,a);draw();place()})};
+A.$('reset').onclick=()=>{A.stop();th=.6;trail=[];P[0]=A.polar(2,.6);draw();place()};
+}
+</script></body></html>

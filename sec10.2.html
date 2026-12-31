@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Path independence</title>
+<meta name="viewport" content="width=device-width">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;600&display=swap">
+<link rel="stylesheet" href="lib/anim.css"></head><body><main>
+<h1>Path independence</h1>
+<p>Both paths go from <i>A</i> to <i>B</i>. Drag the two open dots to bend the path <i>C</i> and compare its integral with that of the straight segment.</p>
+<div class="row" id="field" role="group" aria-label="Vector field"></div>
+<div class="two"><div><svg id="plane" role="group" aria-label="Vector field with two paths from A to B"></svg>
+<div class="row"><button id="go">Bend the path</button><button id="cross">Move across the origin</button><button id="reset">Reset</button></div></div>
+<div><div class="read"><b id="val"></b><b id="seg" style="color:var(--second)"></b><p id="why" style="margin:6px 0 0"></p></div>
+<h2>Values of the two integrals</h2>
+<svg id="bars" role="img" aria-label="Number line with the values of both integrals"></svg>
+<p style="margin-top:8px">Purple: along <i>C</i>. Blue: along the segment. If the integral is path independent, the two marks stay together.</p></div></div>
+<section class="try"><h2>Try this</h2><ol>
+<li>Field [<i>y</i>, <i>x</i>] is the gradient of <i>f</i> = <i>xy</i>. Bend the path: the integral stays <i>f</i>(<i>B</i>) − <i>f</i>(<i>A</i>) = −4.</li>
+<li>Field [−<i>y</i>, <i>x</i>] has no potential function. Bend the path: the integral changes, so it depends on the path and not only on <i>A</i> and <i>B</i>.</li>
+<li>For [−<i>y</i>, <i>x</i>], keep <i>C</i> above the segment. The two values differ by twice the area between the paths (Green’s theorem, next lecture).</li>
+<li>Third field: its curl is 0 except at the origin, where the field is not defined. As long as <i>C</i> passes below the origin, nothing changes. Press “Move across the origin”: the value jumps by 2π ≈ 6.28.</li></ol></section>
+<p><a href="index.html">All animations</a></p>
+</main><script src="lib/anim.js"></script><script>
+{
+const {$,num,range,add,sub,sc}=A,p=A.Plane('plane',[-3,3,-3,3]),q=A.Plane('bars',[-10,10,-2.6,2.6],{grid:false,labels:['','']});
+const a=[-2,-1],b=[2,-1],H0=[[-1.2,.6],[1,-1.9]];
+const F=[{n:'[y, x]',f:([x,y])=>[y,x],s:.2},{n:'[−y, x]',f:([x,y])=>[-y,x],s:.2},{n:'[−y, x]/(x² + y²)',f:([x,y])=>{const d=x*x+y*y;return[-y/d,x/d]},s:.4}];
+let k=0,P=H0.map(z=>[...z]),bg='',place;
+// cubic through A, P0 (t=1/3), P1 (t=2/3), B
+const L=t=>{const u=3*t;return[-(u-1)*(u-2)*(u-3)/6,u*(u-2)*(u-3)/2,-u*(u-1)*(u-3)/2,u*(u-1)*(u-2)/6]};
+const r=t=>{const l=L(t),Q=[a,P[0],P[1],b];return[0,1].map(i=>l.reduce((s,c,j)=>s+c*Q[j][i],0))},seg=t=>add(a,sc(t,sub(b,a)));
+const I=(g,n=3000)=>{let s=0,o=g(0);for(let i=0;i<n;i++){const z=g((i+1)/n),d=sub(z,o),G=F[k].f(sc(.5,add(z,o)));s+=G[0]*d[0]+G[1]*d[1];o=z}return s};
+function draw(){const pts=range(0,1,240).map(r),near=k===2&&Math.min(...range(0,1,1500).map(t=>A.abs(r(t))))<.06,v=I(r),w=I(seg),z=r(.52),e=r(.54),h=sub(e,z),l=A.abs(h)||1;
+ const same=!near&&Math.abs(v-w)<.005;
+ p.draw(bg+p.path(pts.concat([a]),'stroke="none" fill="var(--main)" fill-opacity=".1"')+p.path([a,b],'stroke="var(--second)" stroke-width="4"')+p.arrow([.1,-1],[.35,-1],'var(--second)',4)+p.path(pts,'stroke-width="4"')+p.arrow(z,add(z,sc(.25/l,h)),'var(--main)',4)
+  +(k===2?p.cross([0,0]):'')+p.dot(a,'fill="var(--ink)"')+p.dot(b,'fill="var(--ink)"')+p.text([a[0]-.35,a[1]-.3],'A')+p.text([b[0]+.12,b[1]-.3],'B'));
+ $('val').innerHTML='∫<sub>C</sub> <span class="m">F · dr</span> = '+(near?'not defined':num(v));$('seg').innerHTML='segment: '+num(w);
+ $('why').textContent=near?'C passes through the origin (or too close to tell), where F is not defined.':
+  k===0?'F = ∇(xy), so the integral depends only on A and B.':
+  k===1?'∂F₂/∂x − ∂F₁/∂y = 2, which is not 0. The value depends on the path. Difference: '+num(v-w)+'.':
+  same?'Between the two paths F is defined and its curl is 0. The values agree.':'The two paths enclose the origin, where F is not defined. The values differ by '+num(v-w)+' = '+(Math.abs(Math.abs(v-w)-2*Math.PI)<.01?(v<w?'−2π':'2π'):num((v-w)/2/Math.PI)+' · 2π')+'.';
+ const c=x=>Math.max(-9.6,Math.min(9.6,x)),m=(x,y,col)=>`<path d="M${q.X(c(x))} ${q.Y(0)}V${q.Y(y)}" stroke="${col}" stroke-width="5"/>`+q.dot([c(x),y],`r="9" fill="${col}"`);
+ q.draw(`<path d="M0 ${q.Y(0)}H600" stroke="var(--mid)" stroke-width="2"/>`+[-8,-6,-4,-2,0,2,4,6,8].map(x=>`<path d="M${q.X(x)} ${q.Y(-.12)}V${q.Y(.12)}" stroke="var(--mid)" stroke-width="2"/>`+(x%4?'':`<text x="${q.X(x)}" y="${q.Y(-2.3)}" text-anchor="middle">${num(x,0)}</text>`)).join('')+(near?'':m(v,1.6,'var(--main)'))+m(w,-1.2,'var(--second)'))}
+function back(){const o=F[k];bg='';for(let x=-2.5;x<3;x++)for(let y=-2.5;y<3;y++){const G=sc(o.s/2,o.f([x,y]));bg+=p.arrow(sub([x,y],G),add([x,y],G),'var(--mid)',2)}}
+place=p.handles(P,draw,['First point of C','Second point of C']);
+const to=Q=>{P[0]=Q[0];P[1]=Q[1];draw();place()},mix=(U,V,s)=>U.map((z,i)=>add(sc(1-s,z),sc(s,V[i])));
+const pick=A.choose('field',F.map(o=>`<span class="m"><b>F</b> = ${o.n}</span>`),i=>{k=i;back();$('cross').style.display=i===2?'':'none';draw()});
+$('go').onclick=()=>{const Z=P.map(z=>[...z]);A.play(6000,s=>{const w=Math.sin(Math.PI*s)**2,y=k===2?-1.6:1.4;to(mix(Z,[[-1.3,y-.4],[1.3,y]],w))})};
+$('cross').onclick=()=>A.play(6000,s=>to(mix([[-.8,-2],[.8,-2]],[[-.8,2],[.8,2]],s)));
+$('reset').onclick=()=>{A.stop();to(H0.map(z=>[...z]))};
+}
+</script></body></html>

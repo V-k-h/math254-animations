@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Divergence and curl of a flow</title>
+<meta name="viewport" content="width=device-width">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;600&display=swap">
+<link rel="stylesheet" href="lib/anim.css"></head><body><main>
+<h1>Divergence and curl of a flow</h1>
+<p>A small patch of fluid moves with the velocity <b>v</b>. The divergence changes its area. The curl turns the paddle wheel in its centre. Drag the open dot to choose where the patch starts.</p>
+<div class="row" id="flow" role="group" aria-label="Velocity field"></div>
+<div class="two"><div><svg id="plane" role="group" aria-label="Velocity field with a moving patch of fluid and a paddle wheel"></svg>
+<div class="row"><button id="go">Let the fluid move</button><label for="t"><span>Time <i>t</i> = <output id="t-v"></output></span><input type="range" id="t" min="0" max="1.5" step="0.01" value="0.9"></label></div></div>
+<div><div class="read"><b id="dv" style="color:var(--main)"></b><b id="cv" style="color:var(--hot)"></b><p id="why" style="margin:6px 0 0"></p></div>
+<h2>Paddle wheel, enlarged</h2>
+<svg id="wheel" role="img" aria-label="Enlarged paddle wheel showing the angle turned"></svg>
+<p id="ang" style="margin-top:8px"></p></div></div>
+<section class="try"><h2>Try this</h2><ol>
+<li>Expansion: div <b>v</b> = 1, so the area grows like <i>e<sup>t</sup></i>. The wheel does not turn.</li>
+<li>Rotation: the curl is 2, twice the angular speed 1. The patch turns as a rigid body and keeps its area.</li>
+<li>Shear: every particle moves on a straight line, but the wheel turns clockwise. The patch changes its shape, not its area.</li>
+<li>Vortex: the patch is carried around the origin, but the wheel keeps its direction, because the curl is 0 there.</li>
+<li>Source: the patch spreads sideways and becomes thinner. Its area stays the same, because the divergence is 0 away from the origin.</li></ol></section>
+<p><a href="index.html">All animations</a></p>
+</main><script src="lib/anim.js"></script><script>
+{
+const {$,num,range,add,sub,sc}=A,p=A.Plane('plane',[-3,3,-3,3]),q=A.Plane('wheel',[-2,2,-1.15,1.15],{grid:false,labels:['','']});
+// name, v, div, curl (third component), start, arrow scale, defined at the origin?
+const F=[
+ {n:'Expansion [x, y]/2',f:([x,y])=>[x/2,y/2],d:1,c:0,s:[.9,.6],a:.35},
+ {n:'Rotation [−y, x]',f:([x,y])=>[-y,x],d:0,c:2,s:[1.5,-.6],a:.2},
+ {n:'Shear [y, 0]',f:([x,y])=>[y,0],d:0,c:-1,s:[-.9,1.1],a:.25},
+ {n:'Vortex [−y, x]/r²',f:([x,y])=>{const r=x*x+y*y;return[-y/r,x/r]},d:0,c:0,s:[1.1,-.5],a:.4,o:1},
+ {n:'Source [x, y]/r²',f:([x,y])=>{const r=x*x+y*y;return[x/r,y/r]},d:0,c:0,s:[.7,.5],a:.4,o:1}];
+let k=0,t=.9,P=[[.9,.6]],bg='',ready=0;const H=.3,LIM=2.95;
+// Runge-Kutta: position of a particle after time T
+const flow=(z,T)=>{const n=Math.max(1,Math.ceil(T*80)),h=T/n,f=F[k].f;for(let i=0;i<n;i++){const a=f(z),b=f(add(z,sc(h/2,a))),c=f(add(z,sc(h/2,b))),d=f(add(z,sc(h,c)));z=add(z,sc(h/6,add(add(a,d),sc(2,add(b,c)))))}return z};
+const square=c=>{const Q=[[-H,-H],[H,-H],[H,H],[-H,H]],o=[];Q.forEach((a,i)=>{const b=Q[(i+1)%4];for(let j=0;j<10;j++)o.push(add(c,add(a,sc(j/10,sub(b,a)))))});return o};
+const area=Q=>Q.reduce((s,a,i)=>{const b=Q[(i+1)%Q.length];return s+(a[0]*b[1]-b[0]*a[1])/2},0);
+const wheel=(pl,c,r,th,w)=>range(0,3,3).map(i=>{const u=A.polar(r,th+i*Math.PI/2);return pl.path([c,add(c,u)],`stroke="var(--hot)" stroke-width="${w}" stroke-linecap="round"`)+(i?'':pl.dot(add(c,u),`fill="var(--hot)" r="${w*1.7}"`))}).join('');
+function draw(){const o=F[k];if(o.o&&A.abs(P[0])<.6){const r=A.abs(P[0]);P[0]=r<1e-6?[.6,0]:sc(.6/r,P[0])}
+ const c=P[0],S=square(c),Q=S.map(z=>flow(z,t)),z=flow(c,t),th=o.c/2*t,a0=area(S),a1=area(Q),deg=th*180/Math.PI;
+ p.draw(bg+(o.o?p.cross([0,0]):'')+p.path(range(0,t,60).map(s=>flow(c,s)),'stroke="var(--mid)" stroke-dasharray="6 6" stroke-width="2.5"')+p.path(S,'stroke="var(--main)" stroke-dasharray="6 5" stroke-width="2"',true)+p.path(Q,'fill="var(--main)" fill-opacity=".25"',true)+wheel(p,z,.24,th,4));
+ $('dv').innerHTML='div <b style="font:inherit;display:inline">v</b> = '+num(o.d);$('cv').innerHTML='curl <b style="font:inherit;display:inline">v</b> = [0, 0, '+num(o.c)+']';
+ $('why').textContent=`Area of the patch: ${num(a0,3)} at the start, ${num(a1,3)} now (ratio ${num(a1/a0)}).`+(Math.max(...Q.map(v=>Math.max(Math.abs(v[0]),Math.abs(v[1]))))>LIM?' Part of the patch has left the picture.':'');
+ q.draw(q.path(range(0,2*Math.PI,80).map(s=>A.polar(1,s)),'stroke="var(--grid)" stroke-width="3"',true)+q.path([[0,0],[1,0]],'stroke="var(--mid)" stroke-dasharray="6 6" stroke-width="2"')+(Math.abs(th)>.02?q.path(range(0,th,40).map(s=>A.polar(.5,s)),'stroke="var(--second)" stroke-width="4"'):'')+wheel(q,[0,0],.92,th,7));
+ $('ang').textContent=`Angle turned: ${num(deg,0)}°. Angular velocity = half the third component of the curl = ${num(o.c/2)}.`}
+const place=p.handles(P,()=>ready&&draw(),['Start of the patch']);
+const set=A.slider('t',v=>{t=v;if(ready)draw()});
+A.choose('flow',F.map(o=>o.n),i=>{k=i;const o=F[i];P[0]=[...o.s];bg='';for(let x=-2.5;x<3;x++)for(let y=-2.5;y<3;y++){const v=sc(o.a/2,o.f([x,y]));bg+=p.arrow(sub([x,y],v),add([x,y],v),'var(--mid)',2)}ready=1;draw();place()},2);
+$('go').onclick=()=>A.play(6000,s=>set(1.5*s));
+}
+</script></body></html>

@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Green’s theorem with small cells</title>
+<meta name="viewport" content="width=device-width">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;600&display=swap">
+<link rel="stylesheet" href="lib/anim.css"></head><body><main>
+<h1>Green’s theorem with small cells</h1>
+<p>Go counterclockwise around every shaded cell. A side shared by two cells is used twice, in opposite directions, so its two contributions cancel. Only the boundary of the region remains.</p>
+<div class="row" id="field" role="group" aria-label="Vector field"></div>
+<div class="two"><div><svg id="plane" role="group" aria-label="Region made of small square cells"></svg>
+<div class="row"><button id="go">Add cells one by one</button><label for="n"><span>Cells, filled from the lower left: <output id="n-v"></output></span><input type="range" id="n" min="1" max="16" step="1" value="7"></label></div>
+<div class="row" id="size" role="group" aria-label="Size of the cells" style="margin-top:0"></div></div>
+<div><div class="read"><b id="sum"></b><b id="bd" style="color:var(--hot)"></b><b id="dbl" style="color:var(--second)"></b><p id="why" style="margin:6px 0 0"></p></div>
+<h2>One more cell</h2>
+<p id="last" style="min-height:6em"></p>
+<p>You can also click a cell in the picture to add it or take it away.</p></div></div>
+<section class="try"><h2>Try this</h2><ol>
+<li>Field [−<i>y</i>, <i>x</i>]: the curl is 2 everywhere, so the circulation is always twice the area of the region.</li>
+<li>Press “Add cells one by one”. The sum over the cells and the integral along the boundary agree at every step.</li>
+<li>Fill the square with all cells for the field [<i>y</i>², 3<i>xy</i>]. The curl is <i>y</i>; the contributions above and below the <i>x</i>-axis cancel and the total is 0.</li>
+<li>Take away one cell in the middle. The boundary now has a second part, traversed clockwise. This is the extended version of Green’s theorem.</li>
+<li>Field [<i>x</i>, <i>y</i>] has curl 0. The circulation is 0 for every region.</li></ol></section>
+<p><a href="index.html">All animations</a></p>
+</main><script src="lib/anim.js"></script><script>
+{
+const {$,num,add,sub,sc}=A,p=A.Plane('plane',[-2.4,2.4,-2.4,2.4],{step:1});
+// field, curl
+const F=[{n:'[−y, x]',f:([x,y])=>[-y,x],c:()=>2},{n:'[y², 3xy]',f:([x,y])=>[y*y,3*x*y],c:(x,y)=>y},{n:'[−y³, x³]',f:([x,y])=>[-y*y*y,x*x*x],c:(x,y)=>3*(x*x+y*y)},{n:'[x, y]',f:([x,y])=>[x,y],c:()=>0}];
+let k=0,n=4,on=[],last=null,ready=0;
+// integral along a segment (Gauss, 2 points: exact for cubic fields), and of the curl over a cell (2 x 2 points)
+const G=[.5-Math.sqrt(3)/6,.5+Math.sqrt(3)/6];
+const seg=(a,b)=>{const d=sub(b,a);return G.reduce((s,t)=>{const v=F[k].f(add(a,sc(t,d)));return s+(v[0]*d[0]+v[1]*d[1])/2},0)};
+const h=()=>4/n,corner=(i,j)=>[-2+i*h(),-2+j*h()],sides=(i,j)=>[[i,j,i+1,j],[i+1,j,i+1,j+1],[i+1,j+1,i,j+1],[i,j+1,i,j]].map(q=>[corner(q[0],q[1]),corner(q[2],q[3])]);
+const at=(i,j)=>i>=0&&j>=0&&i<n&&j<n&&on[j*n+i],nb=(i,j)=>[at(i,j-1),at(i+1,j),at(i,j+1),at(i-1,j)];
+const circ=(i,j)=>sides(i,j).reduce((s,e)=>s+seg(...e),0);
+function draw(){let o='',S=0,B=0,D=0,m=0;const w=h(),kk=p.X(w)-p.X(0),aw=n>4?3:4;
+ for(let j=0;j<n;j++)for(let i=0;i<n;i++){const c=corner(i,j);o+=`<rect class="cell" data-c="${j*n+i}" x="${p.X(c[0])}" y="${p.Y(c[1]+w)}" width="${kk}" height="${kk}" fill="var(--main)" fill-opacity="${at(i,j)?(last===j*n+i?.4:.18):0}" stroke="var(--grid)" stroke-width="1.5" style="cursor:pointer"/>`}
+ for(let j=0;j<n;j++)for(let i=0;i<n;i++)if(at(i,j)){const c=add(corner(i,j),[w/2,w/2]);m++;S+=circ(i,j);D+=G.reduce((s,u)=>s+G.reduce((q,v)=>q+F[k].c(corner(i,j)[0]+u*w,corner(i,j)[1]+v*w)/4,0),0)*w*w;
+  const N=nb(i,j);sides(i,j).forEach(([a,b],q)=>{const M=sc(.5,add(a,b)),d=sub(b,a);
+   if(N[q]){const z=add(M,sc(.09,sub(c,M)));o+=p.arrow(sub(z,sc(.24,d)),add(z,sc(.24,d)),'var(--mid)',2)}
+   else{B+=seg(a,b);o+=p.path([a,b],'stroke="var(--hot)" stroke-width="'+(aw+1)+'" stroke-linecap="square" pointer-events="none"')+p.arrow(sub(M,sc(.1,d)),add(M,sc(.2,d)),'var(--hot)',aw)}})}
+ p.draw(o);p.el.querySelectorAll('.cell').forEach(e=>e.onclick=()=>{A.stop();const c=+e.dataset.c;on[c]=!on[c];last=on[c]?c:null;draw()});
+ $('sum').textContent='sum over cells = '+num(S);$('bd').textContent='along the boundary = '+num(B);$('dbl').textContent='∬ curl dx dy = '+num(D);
+ $('why').textContent=m+(m===1?' cell':' cells')+', area '+num(m*w*w)+'. Grey arrows cancel in pairs; red arrows remain.';
+ if(last!==null&&on[last]){const i=last%n,j=(last-i)/n,c=circ(i,j),s=nb(i,j).filter(Boolean).length;
+  $('last').innerHTML=`The darker cell adds the circulation ${num(c,3)}. It shares ${s} side${s===1?'':'s'} with other cells. Divided by its area ${num(w*w,3)}, the circulation is ${num(c/w/w)}, about the curl at its centre, ${num(F[k].c(...add(corner(i,j),[w/2,w/2])))}.`}else $('last').textContent='Click a cell or move the slider.'}
+const fill=m=>{on=Array.from({length:n*n},(_,i)=>i<m);last=m-1;draw()};
+const set=A.slider('n',v=>{if(ready)fill(v)},v=>num(v,0));
+A.choose('field',F.map(o=>`<span class="m"><b>F</b> = ${o.n}</span>`),i=>{k=i;if(ready)draw()});
+A.choose('size',['2 × 2 cells','4 × 4 cells','8 × 8 cells'],i=>{A.stop();const old=n;n=[2,4,8][i];$('n').max=n*n;const m=Math.max(1,Math.round(+$('n').value*(ready?n*n/old/old:1)));ready=1;set(m)},1);
+$('go').onclick=()=>A.play(6000,s=>set(Math.max(1,Math.round(s*n*n))));
+}
+</script></body></html>

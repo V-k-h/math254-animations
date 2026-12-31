@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Arithmetic in the complex plane</title>
+<meta name="viewport" content="width=device-width">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;600&display=swap">
+<link rel="stylesheet" href="lib/anim.css"></head><body><main>
+<h1>Arithmetic in the complex plane</h1>
+<p>Drag <i>z</i>₁ and <i>z</i>₂. The red arrow is the result of the chosen operation.</p>
+<div class="row" id="pick" role="group" aria-label="Operation"></div>
+<div class="two"><div><svg id="plane" role="group" aria-label="Complex plane with two movable points"></svg>
+<div class="row"><button id="go">Build the result</button><button id="turn">Turn z₂ once around 0</button><button id="reset">Reset</button></div></div>
+<div><div class="read"><b id="val"></b><p id="why" style="margin:0;min-height:6.3em"></p></div>
+<div class="read"><p id="mod" style="margin:0"></p></div></div></div>
+<section class="try"><h2>Try this</h2><ol>
+<li>Choose the sum and press Build the result. The arrow <i>z</i>₂ is moved to the tip of <i>z</i>₁.</li>
+<li>Choose the product and press Build the result. The shaded triangle 0, 1, <i>z</i>₁ is turned and stretched into the triangle 0, <i>z</i>₂, <i>z</i>₁<i>z</i>₂.</li>
+<li>Choose the product and move <i>z</i>₂ to <i>i</i>. The result is <i>z</i>₁ turned by 90°.</li>
+<li>Choose the product and press Turn. The product goes around a circle of radius |<i>z</i>₁||<i>z</i>₂|.</li>
+<li>Choose the quotient and move <i>z</i>₂ towards 0. The quotient grows without bound, and for <i>z</i>₂ = 0 it is not defined.</li></ol></section>
+<p><a href="index.html">All animations</a></p>
+</main><script src="lib/anim.js"></script><script>
+{
+const p=A.Plane('plane',[-4,4,-3.2,3.6]),start=[[2,.6],[.9,1.2]],P=start.map(z=>[...z]),O=[0,0],B='var(--second)',soft='fill="var(--main)" fill-opacity=".18" stroke="var(--main)" stroke-width="2"',dash='stroke="var(--mid)" stroke-width="2" stroke-dasharray="7 6"';
+const names=['z₁ + z₂','z₁ − z₂','z₁ z₂','z₁ / z₂'];let k=0,s=1;
+const lab=(z,t)=>{const r=A.abs(z)||1,x=p.X(z[0])+22*z[0]/r,y=p.Y(z[1])-22*z[1]/r+7;return`<text x="${Math.max(4,Math.min(596,x))}" y="${Math.max(20,Math.min(500,y))}" text-anchor="${x>540||z[0]<-.3?'end':z[0]>.3?'start':'middle'}">${t}</text>`},one=p.text([1,0],'1','dx="6" dy="24"');
+// the similarity w -> m w, reached gradually: turned by s*arg m, stretched by |m|^s
+const part=m=>A.polar(Math.abs(A.abs(m))**s,s*A.arg(m));
+function draw(){
+ const[a,b]=P;let h='',w,t;
+ if(k<2){const c=k?A.sc(-1,b):b,end=A.add(a,c);w=end;
+  const q=A.sc(s,a);h+=p.path([a,end,c],dash)+p.arrow(q,A.add(q,c),B,3);if(k)h+=p.arrow(O,c,B,2)+lab(c,'−z₂');
+  t=k?'Subtracting z₂ means adding −z₂: put the arrow −z₂ at the tip of z₁.':'Put the arrow z₂ at the tip of z₁. The sum is the diagonal of the parallelogram.'}
+ else if(k==2){w=A.mul(a,b);const m=A.abs(b)<1e-9?O:part(b);h+=p.path([O,[1,0],a],soft,true)+p.path([O,m,A.mul(a,m)],soft,true)+one;t='The triangle 0, 1, z₁ is turned and stretched into the triangle 0, z₂, z₁z₂. The two triangles are similar.'}
+ else if(A.abs(b)<.02)w=null;
+ else{w=A.div(a,b);const m=part(A.inv(b));h+=p.path([O,b,a],soft,true)+p.path([O,A.mul(b,m),A.mul(a,m)],soft,true)+one;t='The triangle 0, z₂, z₁ is turned and stretched until z₂ reaches 1. Then z₁ has reached the quotient.'}
+ h+=p.arrow(O,a,'var(--main)',3)+p.arrow(O,b,B,3);
+ if(w){if(s>=1){h+=p.arrow(O,w);if(A.abs(A.sub(w,p.clamp(w)))<1e-9&&A.abs(A.sub(w,a))>.35&&A.abs(A.sub(w,b))>.35)h+=lab(w,names[k])}else if(k>1)h+=p.dot(k==2?A.mul(a,part(b)):A.mul(a,part(A.inv(b))),'fill="var(--hot)"')}
+ p.draw(h+lab(a,'z₁')+lab(b,'z₂'));
+ A.$('val').textContent=names[k]+' = '+(w?A.fmt(w):'not defined');
+ A.$('why').textContent=w?t+(A.abs(A.sub(w,p.clamp(w)))>1e-9?' (The result lies outside the picture.)':''):'Division by 0 is not possible, and z₂ is at 0 (or too close to tell).';
+ A.$('mod').innerHTML=`z₁ = ${A.fmt(a)}, |z₁| = ${A.num(A.abs(a))}<br>z₂ = ${A.fmt(b)}, |z₂| = ${A.num(A.abs(b))}`+(w?`<br>|${names[k]}| = ${A.num(A.abs(w))}`+(k<2?`, and |z₁| + |z₂| = ${A.num(A.abs(a)+A.abs(b))}`:`, and ${k==2?'|z₁| |z₂|':'|z₁| / |z₂|'} = ${A.num(k==2?A.abs(a)*A.abs(b):A.abs(a)/A.abs(b))}`):'');
+}
+const place=p.handles(P,()=>{s=1;draw()},['z₁','z₂']);
+A.choose('pick',names,i=>{A.stop();k=i;s=1;draw()});
+A.$('go').onclick=()=>A.play(2500,t=>{s=t;draw()});
+A.$('turn').onclick=()=>{s=1;const z=[...P[1]];A.play(6000,t=>{P[1]=t<1?A.mul(z,A.polar(1,2*Math.PI*t)):z;draw();place()})};
+A.$('reset').onclick=()=>{A.stop();s=1;start.forEach((z,i)=>P[i]=[...z]);draw();place()};
+}
+</script></body></html>

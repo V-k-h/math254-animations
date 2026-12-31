@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>The growing semicircle</title>
+<meta name="viewport" content="width=device-width">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;600&display=swap">
+<link rel="stylesheet" href="lib/anim.css">
+<style>table{border-collapse:collapse;width:100%;margin-bottom:14px}td{padding:5px 8px;border-bottom:1px solid var(--grid);font-variant-numeric:tabular-nums}td:last-child{text-align:right;white-space:nowrap}tr.t{font-weight:600}.a{color:var(--main)}.b{color:var(--second)}</style></head><body><main>
+<h1>The growing semicircle</h1>
+<p>The closed path runs along the real axis from −<i>R</i> to <i>R</i> and back along the semicircle <i>S</i>. Increase <i>R</i> and watch what each part contributes.</p>
+<div class="row" id="pick" role="group" aria-label="Integrand"></div>
+<div class="two"><div><svg id="plane" role="img" aria-label="Closed path of a segment and a semicircle in the upper half-plane, with the pole at i"></svg>
+<div class="row"><button id="go">Grow</button><label for="R"><span>Radius <i>R</i> = <output id="R-v"></output></span><input type="range" id="R" min="0.3" max="8" step="0.01" value="2.5"></label></div></div>
+<div><table><tbody><tr class="a"><td>Integral from −<i>R</i> to <i>R</i></td><td id="v1"></td></tr><tr class="b"><td>Integral over <i>S</i></td><td id="v2"></td></tr><tr class="t"><td>Sum, around the closed path</td><td id="v3"></td></tr><tr><td>2π<i>i</i> · (residues inside)</td><td id="v4"></td></tr></tbody></table>
+<h2>Both parts as <i>R</i> grows</h2>
+<svg id="chart" role="img" aria-label="Graph of the integral along the axis and of the absolute value of the integral over S against R"></svg>
+<p style="margin-top:8px"><span class="a">Purple:</span> integral from −<i>R</i> to <i>R</i>. <span class="b">Blue, dashed:</span> absolute value of the integral over <i>S</i>.</p>
+<div class="read"><p id="why" style="margin:0"></p></div></div></div>
+<section class="try"><h2>Try this</h2><ol>
+<li>Move <i>R</i> slowly past 1. The sum jumps from 0 to 2π<i>i</i> times the residue at <i>i</i>, and then it does not change any more.</li>
+<li>Compare 1/(1 + <i>z</i>²) with 1/(1 + <i>z</i>²)² at <i>R</i> = 4. With the higher degree in the denominator, the part over <i>S</i> is much smaller.</li>
+<li>Choose <i>z</i>/(1 + <i>z</i>²). The denominator is only one degree higher. The integral over <i>S</i> is π<i>i</i> for every <i>R</i> &gt; 1, so the method of the lecture does not apply.</li>
+<li>Choose <i>e</i><sup><i>iz</i></sup>/(1 + <i>z</i>²), a Fourier integral. The purple curve oscillates around its limit π/<i>e</i> ≈ 1.156.</li></ol></section>
+<p><a href="index.html">All animations</a></p>
+</main><script src="lib/anim.js"></script><script>
+{
+const {add,mul,div,exp,fmt,num,range}=A,one=[1,0],d=z=>add(one,mul(z,z)),pi=Math.PI;
+// T: 2 pi i times the residue at i
+const F=[
+{n:'1/(1 + z²)²',f:z=>div(one,mul(d(z),d(z))),T:[pi/2,0],w:'The integral over S tends to 0 like 1/R³. So the real integral from −∞ to ∞ is π/2.'},
+{n:'1/(1 + z²)',f:z=>div(one,d(z)),T:[pi,0],w:'The integral over S tends to 0 like 1/R. So the real integral from −∞ to ∞ is π.'},
+{n:'e<sup>iz</sup>/(1 + z²)',f:z=>div(exp([-z[1],z[0]]),d(z)),T:[pi/Math.E,0],w:'On S we have |e<sup>iz</sup>| ≤ 1, so the integral over S tends to 0. The integral of cos x/(1 + x²) from −∞ to ∞ is π/e.'},
+{n:'z/(1 + z²)',f:z=>div(z,d(z)),T:[0,pi],w:'The integral over S does not tend to 0. The degree of the denominator is only one higher than that of the numerator.'}];
+const p=A.Plane('plane',[-8.8,8.8,-1.6,8.8],{grid:false}),c=A.Plane('chart',[-.9,8.4,-.5,3.6],{grid:false,labels:['R','']});let k=0,curves='',R=2.5;
+const seg=(f,r,n)=>A.integrate(f,t=>[t,0],-r,r,n).pop(),arc=(f,r,n)=>A.integrate(f,t=>A.polar(r,t),0,pi,n).pop();
+let base='';for(let i=1;i<9;i++)base+=c.path([[i,-.05],[i,.05]],'stroke="var(--mid)" stroke-width="2"')+(i%2?'':c.text([i,-.36],i,'text-anchor="middle"'));
+for(let i=1;i<4;i++)base+=c.path([[-.07,i],[.07,i]],'stroke="var(--mid)" stroke-width="2"')+c.text([-.2,i-.1],i,'text-anchor="end"');
+base+=c.path([[0,0],[8.4,0]],'stroke="var(--mid)" stroke-width="2"')+c.path([[0,-.3],[0,3.6]],'stroke="var(--mid)" stroke-width="2"');
+function pre(){const f=F[k].f,r1=range(.05,.97,20),r2=range(1.03,8,90),L=r1.concat(r2);
+ const ab=r=>[r,A.abs(arc(f,r,500))],s='stroke="var(--second)" stroke-dasharray="9 6"';
+ curves=base+(F[k].T[0]?c.path([[0,F[k].T[0]],[8.4,F[k].T[0]]],'stroke="var(--mid)" stroke-width="1.5" stroke-dasharray="2 5"')+c.text([8.3,F[k].T[0]+(k?.1:.12)],['π/2','π','π/e'][k],'text-anchor="end"'):'')+c.path(L.map(r=>[r,seg(f,r,300)[0]]))+c.path(r1.map(ab),s)+c.path(r2.map(ab),s)}
+function draw(r){R=r;const f=F[k].f,on=Math.abs(r-1)<.004,a=seg(f,r,3000),b=on?0:arc(f,r,6000),T=r>1?F[k].T:[0,0],pts=range(0,pi,120).map(t=>A.polar(r,t));
+ let lab='';for(const i of[-8,-4,4,8])lab+=p.path([[i,-.1],[i,.1]],'stroke="var(--mid)" stroke-width="2"')+p.text([i,-.75],String(i).replace('-','−'),'text-anchor="middle"');
+ const m=A.polar(r,.9),h=Math.min(.5,r*.3);
+ p.draw(p.path([...pts],'stroke="none" fill="var(--main)" fill-opacity=".1"',true)+p.path([[-8.8,0],[8.8,0]],'stroke="var(--mid)" stroke-width="1.5"')+p.path([[0,-1.6],[0,8.8]],'stroke="var(--mid)" stroke-width="1.5"')+lab
+  +p.path([[-r,0],[r,0]],'stroke-width="5"')+p.arrow([-r*.5-h,0],[-r*.5+h*.3,0],'var(--main)',5)+p.path(pts,'stroke="var(--second)" stroke-width="5"')+p.arrow(A.polar(r,.9-h/r*.5),A.polar(r,.9+h/r*.5),'var(--second)',5)
+  +p.text([m[0]+.35,m[1]+.3],'S')+p.cross([0,1])+p.text([.3,1.25],'i'));
+ A.$('v1').textContent=fmt(a,4);A.$('v2').textContent=on?'not defined':fmt(b,4);A.$('v3').textContent=on?'not defined':fmt(add(a,b),4);A.$('v4').textContent=on?'not defined':fmt(T,4);
+ A.$('why').innerHTML=on?'The pole i lies on S.':r<1?'The pole i is outside the closed path, so the sum is 0.':F[k].w;
+ c.draw(curves+c.path([[r,0],[r,3.6]],'stroke="var(--mid)" stroke-width="1"')+c.dot([r,a[0]])+(on?'':c.dot([r,A.abs(b)],'fill="var(--second)"')))}
+A.choose('pick',F.map(f=>f.n),i=>{A.stop();k=i;pre();draw(R)});
+const set=A.slider('R',draw);
+A.$('go').onclick=()=>A.play(9000,s=>set(.3+7.7*s));
+}
+</script></body></html>

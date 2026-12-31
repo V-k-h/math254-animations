@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Cauchy's inequality</title>
+<meta name="viewport" content="width=device-width">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;600&display=swap">
+<link rel="stylesheet" href="lib/anim.css"></head><body><main>
+<h1>Cauchy's inequality</h1>
+<p>The size of <i>f</i> on a circle limits the derivatives at its center: |<i>f</i><sup> (<i>n</i>)</sup>(<i>z</i><sub>0</sub>)| ≤ <i>n</i>! <i>M</i> / <i>r<sup>n</sup></i>, where <i>M</i> is the largest value of |<i>f</i>| on the circle. Change the radius and watch the bound.</p>
+<div class="row" id="fs" role="group" aria-label="Function"></div>
+<div class="two"><div><svg id="plane" role="group" aria-label="Circle of radius r about the movable point z0"></svg>
+<div class="row"><button id="go">Grow the circle</button><button id="zero">z₀ = 0</button><label for="r"><span>Radius r = <output id="r-v"></output></span><input type="range" id="r" min="0.2" max="5" step="0.01" value="2"></label></div></div>
+<div><div class="row" id="ns" style="margin-top:0" role="group" aria-label="Order of the derivative"></div>
+<div class="read"><b id="val" style="font-size:clamp(18px,2vw,23px)"></b><b id="ex" style="font-size:clamp(18px,2vw,23px)"></b><p id="why" style="margin:0;min-height:4.7em"></p></div>
+<h2>The bound for every radius</h2>
+<svg id="gr" role="img" aria-label="Graph of the bound as a function of r with the exact value as a dashed line"></svg>
+<p style="margin-top:8px">Solid curve: the bound. Dashed blue line: the exact value, if it is at least 0.1. The vertical scale is logarithmic.</p></div></div>
+<section class="try"><h2>Try this</h2><ol>
+<li>Choose <i>e<sup>z</sup></i>, <i>z</i><sub>0</sub> = 0 and <i>n</i> = 2. Find the best radius. It is <i>r</i> = 2, and the bound there is 3.69. For the derivative of order <i>n</i> the best radius is <i>r</i> = <i>n</i>.</li>
+<li>Choose <i>z</i>² + 1, <i>z</i><sub>0</sub> = 0 and <i>n</i> = 3. The bound decreases as <i>r</i> grows, and it tends to 0. So the third derivative must be 0. Liouville's theorem is proved in the same way with <i>n</i> = 1.</li>
+<li>Choose sin <i>z</i> and <i>z</i><sub>0</sub> = 0. On the real axis |sin <i>x</i>| ≤ 1, but on the circle with <i>r</i> = 5 the largest value is about 74. An entire function that is not constant cannot stay bounded.</li>
+<li>Choose 1/(1 − <i>z</i>) and grow the circle. When it reaches the point 1, the inequality can no longer be used: the circle and its interior must lie in the domain where <i>f</i> is analytic.</li></ol></section>
+<p><a href="index.html">All animations</a></p>
+</main><script src="lib/anim.js"></script><script>
+{
+const one=[1,0],fac=[1,1,2,6],p=A.Plane('plane',[-6,6,-6,6]),P=[[0,0]];
+// d(n,z) = nth derivative
+const F=[{n:'e<sup>z</sup>',f:A.exp,d:(n,z)=>A.exp(z)},
+ {n:'sin z',f:A.sin,d:(n,z)=>[A.sin,A.cos,A.sin,A.cos][n](z)},
+ {n:'z² + 1',f:z=>A.add(A.mul(z,z),one),d:(n,z)=>[0,A.sc(2,z),[2,0],[0,0]][n]},
+ {n:'1/(1 − z)',f:z=>A.inv(A.sub(one,z)),d:(n,z)=>{let w=A.inv(A.sub(one,z)),q=w;for(let i=0;i<n;i++)q=A.mul(q,w);return A.sc(fac[n],q)},s:one}];
+let k=0,n=1,r=2,ready=0;
+const T=A.range(0,2*Math.PI,720),max=R=>{let b=[-1];for(const t of T){const z=A.add(P[0],A.polar(R,t)),v=A.abs(F[k].f(z));if(v>b[0])b=[v,z]}return b};
+const show=v=>v>=1000?A.num(v,0):A.num(v,2),ly=v=>.62*Math.log10(v);
+function draw(){if(!ready)return;
+ const s=F[k].s,z0=P[0],lim=s?A.abs(A.sub(s,z0)):Infinity,ok=r<lim-.005,[M,zm]=max(r),e=A.abs(F[k].d(n,z0)),B=fac[n]*M/r**n;
+ const tip=A.add(z0,A.polar(r,2.4));
+ p.draw(p.path(T.map(t=>A.add(z0,A.polar(r,t))),(ok?'fill="var(--main)" fill-opacity=".14"':'stroke-dasharray="8 8"'),true)+p.arrow(z0,tip,'var(--mid)',2.5)+(r>.9?p.text(A.add(A.add(z0,A.polar(r/2,2.4)),[.15,.2]),'r'):'')+(ok?p.dot(zm,'fill="var(--hot)" r="8"')+p.text([zm[0]>5?zm[0]-1:zm[0]+.25,zm[1]>5.3?zm[1]-.6:zm[1]+.25],'M'):'')+(s?p.cross(s):'')+p.text(A.add(z0,[.25,-.65]),'z₀'));
+ A.$('ex').innerHTML='|f<sup> ('+n+')</sup>(z₀)| = '+show(e);
+ A.$('val').innerHTML=ok?'bound '+(n>1?n+'! ':'')+'M/r'+(n>1?'<sup>'+n+'</sup>':'')+' = '+show(B):'no bound';
+ A.$('why').textContent=ok?'On the circle |f(z)| ≤ M = '+show(M)+'. The red dot shows a point where |f| = M.':'The point 1, where f is not analytic, lies on or inside the circle. Cauchy’s inequality does not apply.';
+ const g=A.Plane('gr',[-.75,5.4,-.95,2.35],{grid:false,labels:['','']});let h='';
+ for(const q of[.1,1,10,100,1000])h+=g.path([[0,ly(q)],[5.2,ly(q)]],'stroke="var(--grid)" stroke-width="1.5"')+g.text([-.08,ly(q)-.06],q,'text-anchor="end"');
+ for(let i=0;i<=5;i++)h+=g.path([[i,-.62],[i,1.86]],'stroke="var(--grid)" stroke-width="1.5"')+g.text([i,-.87],i,'text-anchor="middle"');
+ h+=g.text([5.38,-.87],'r','text-anchor="end"');
+ const seg=[];for(let R=.05;R<=5.001;R+=.03){if(R>=lim-.005)break;const y=fac[n]*max(R)[0]/R**n;if(y<=1000&&y>=.1)seg.push([R,ly(y)])}
+ if(e>=.1&&e<=1000)h+=g.path([[0,ly(e)],[5.2,ly(e)]],'stroke="var(--second)" stroke-dasharray="9 6"');
+ h+=g.path(seg)+(lim<5?g.path([[lim,-.62],[lim,1.86]],'stroke="var(--hot)" stroke-dasharray="4 5"'):'');
+ if(ok&&B<=1000&&B>=.1)h+=g.dot([r,ly(B)],'r="8" fill="var(--hot)"');
+ g.draw(h)}
+const place=p.handles(P,draw,['Center z0']);
+A.choose('fs',F.map(f=>'<span class="m">'+f.n+'</span>'),i=>{k=i;draw()});
+A.choose('ns',['n = 1','n = 2','n = 3'],i=>{n=i+1;draw()});
+const setR=A.slider('r',v=>{r=v;draw()});
+A.$('go').onclick=()=>A.play(6000,s=>setR(.2+4.8*s));
+A.$('zero').onclick=()=>{A.stop();P[0]=[0,0];place();draw()};
+ready=1;draw();
+}
+</script></body></html>

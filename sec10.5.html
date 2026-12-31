@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Wrapping the uv-plane onto a surface</title>
+<meta name="viewport" content="width=device-width">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;600&display=swap">
+<link rel="stylesheet" href="lib/anim.css"></head><body><main>
+<h1>Wrapping the <i>uv</i>-plane onto a surface</h1>
+<p>A parametric representation <b>r</b>(<i>u</i>, <i>v</i>) bends the flat region <i>R</i> into a surface <i>S</i>. Drag the point in <i>R</i> and watch its image, the two tangent vectors and the normal vector. Drag the surface to turn it.</p>
+<div class="row" id="pick" role="group" aria-label="Surface"></div>
+<div class="two"><div><svg id="view" role="img" aria-label="Surface with tangent and normal vectors at a point"></svg>
+<div class="row"><button id="go">Wrap the grid</button><label for="s"><span>Flat to wrapped</span><input type="range" id="s" min="0" max="1" step="0.01" value="1"></label></div></div>
+<div><svg id="plane" role="group" aria-label="Region R in the uv-plane with a movable point"></svg>
+<div class="read" style="margin-top:14px"><b id="val"></b><p id="more"></p><p id="why" style="margin:0"></p></div></div></div>
+<p><span style="color:var(--second)">Blue: <b>r</b><sub><i>u</i></sub></span>, <span style="color:var(--main)">purple: <b>r</b><sub><i>v</i></sub></span>, <span style="color:var(--hot)">red: <b>N</b> = <b>r</b><sub><i>u</i></sub> × <b>r</b><sub><i>v</i></sub></span>. All three are drawn with their true lengths.</p>
+<section class="try"><h2>Try this</h2><ol>
+<li>Press Wrap the grid. On the sphere the left and right sides of <i>R</i> are joined, and the whole top side becomes a single point, the north pole.</li>
+<li>On the sphere, move the point to the top side <i>v</i> = π/2. There <b>r</b><sub><i>u</i></sub> = <b>0</b>, so <b>N</b> = <b>0</b>. The sphere has a normal at the pole, but this representation does not show it.</li>
+<li>On the cone, move the point to <i>u</i> = 0. Again <b>N</b> = <b>0</b>, and here the surface itself has no tangent plane: this is the tip.</li>
+<li>On the torus, compare <i>v</i> = 0 (outer rim) with <i>v</i> = π (inner rim). |<b>N</b>| is larger on the outer rim, where the grid is stretched more.</li></ol></section>
+<p><a href="index.html">All animations</a></p>
+</main><script src="lib/anim.js"></script><script>
+{
+const {sin,cos,PI}=Math,n2=v=>A.num(v),vec=a=>'['+a.map(n2).join(', ')+']',H=.72;
+// u and v ranges [min, max, label, label]; flat picture [width, height]
+const F=[
+ {n:'Sphere',u:[0,2*PI,'0','2π'],v:[-PI/2,PI/2,'−π/2','π/2'],r:(u,v)=>[cos(v)*cos(u),cos(v)*sin(u),sin(v)],t:(u,v)=>[[-cos(v)*sin(u),cos(v)*cos(u),0],[-sin(v)*cos(u),-sin(v)*sin(u),cos(v)]],
+  f:'<b style="display:inline;font-size:inherit">r</b> = [cos v cos u, cos v sin u, sin v] and |N| = cos v',k:0,z:'At a pole r<sub>u</sub> = 0, so N = 0.'},
+ {n:'Cone',u:[0,1.4,'0','1.4'],v:[0,2*PI,'0','2π'],r:(u,v)=>[u*cos(v),u*sin(v),u-.7],t:(u,v)=>[[cos(v),sin(v),1],[-u*sin(v),u*cos(v),0]],
+  f:'<b style="display:inline;font-size:inherit">r</b> = [u cos v, u sin v, u] and |N| = √2 u',k:.7,z:'At the tip r<sub>v</sub> = 0, so N = 0.'},
+ {n:'Torus',u:[0,2*PI,'0','2π'],v:[0,2*PI,'0','2π'],r:(u,v)=>[(1+.45*cos(v))*cos(u),(1+.45*cos(v))*sin(u),.45*sin(v)],t:(u,v)=>[[-(1+.45*cos(v))*sin(u),(1+.45*cos(v))*cos(u),0],[-.45*sin(v)*cos(u),-.45*sin(v)*sin(u),.45*cos(v)]],
+  f:'<b style="display:inline;font-size:inherit">r</b> = [(a + b cos v) cos u, (a + b cos v) sin u, b sin v] with a = 1, b = 0.45, and |N| = b(a + b cos v)',k:0,z:''}];
+const V=A.View3('view',{scale:165,height:560,yaw:-.7,pitch:.45}),p=A.Plane('plane',[-.16,1.12,-.12,H+.12],{grid:false,labels:['','']}),P=[[.82,.45]];let i=0,s=1;
+const at=(q,w)=>{const f=F[i];return[f.u[0]+q*(f.u[1]-f.u[0]),f.v[0]+w/H*(f.v[1]-f.v[0])]};
+const map=(q,w)=>{const a=F[i].r(...at(q,w)),b=[3*(q-.5),2.2*(w/H-.5),0],e=s*s*(3-2*s);return a.map((x,k)=>b[k]+(x-b[k])*e)};
+const col=(q,w)=>(Math.floor(q*12)+Math.floor(w/H*8))%2?'var(--main)':'var(--second)';
+function draw(){
+ P[0]=[Math.max(0,Math.min(1,P[0][0])),Math.max(0,Math.min(H,P[0][1]))];
+ const f=F[i],[q,w]=P[0],[u,v]=at(q,w);let g='';
+ for(let a=0;a<12;a++)for(let b=0;b<8;b++)g+=p.path([[a/12,b*H/8],[(a+1)/12,b*H/8],[(a+1)/12,(b+1)*H/8],[a/12,(b+1)*H/8]],`fill="${col((a+.5)/12,(b+.5)*H/8)}" fill-opacity=".25" stroke-width="1"`,true);
+ g+=p.path([[q,0],[q,H]],'stroke="var(--main)"')+p.path([[0,w],[1,w]],'stroke="var(--second)"');
+ g+=p.text([0,-.07],f.u[2],'text-anchor="middle"')+p.text([1,-.07],f.u[3],'text-anchor="middle"')+p.text([.5,-.07],'u','text-anchor="middle"')+p.text([-.03,0],f.v[2],'text-anchor="end"')+p.text([-.03,H-.02],f.v[3],'text-anchor="end"')+p.text([-.05,H/2],'v','text-anchor="end"')+p.text([.5,H+.04],'R','text-anchor="middle"');
+ p.draw(g);
+ const[a,b]=f.t(u,v),N=[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],L=Math.hypot(...N),X=f.r(u,v);X[2]+=f.k;
+ V.draw(()=>{const it=V.surface(map,[0,1,36],[0,H,24],col,'fill-opacity=".34" stroke="var(--main)" stroke-width=".4"'),c=map(q,w),to=d=>c.map((x,k)=>x+d[k]);
+  it.push(V.line(A.range(0,1,60).map(t=>map(t,w)),'var(--second)',2.5),V.line(A.range(0,H,60).map(t=>map(q,t)),'var(--main)',2.5));
+  if(s>.99){for(const[d,c1]of[[a,'var(--second)'],[b,'var(--main)'],[N,'var(--hot)']])if(Math.hypot(...d)>.02){const o=V.arrow(c,to(d),c1,5);o.d-=2;it.push(o)}}
+  const o=V.dot(c,'var(--ink)',7);o.d-=3;it.push(o);return it});
+ A.$('val').innerHTML='|N| = '+n2(L);
+ A.$('more').innerHTML=`(u, v) = (${n2(u)}, ${n2(v)})<br>r(u, v) = ${vec(X)}<br>N = ${vec(N)}`;
+ A.$('why').innerHTML=s<.99?'Move the slider to the right to see the vectors.':L<.005?f.z:f.f+'.'}
+const place=p.handles(P,draw,['Point (u, v)']);
+const set=A.slider('s',v=>{s=v;draw()});
+A.choose('pick',F.map(f=>f.n),k=>{i=k;P[0]=[[.82,.45],[.7,.42],[.8,.12]][k];draw();place()});
+A.$('go').onclick=()=>A.play(3500,set);
+}
+</script></body></html>

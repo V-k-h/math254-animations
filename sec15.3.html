@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>A series, its derivative and its integral</title>
+<meta name="viewport" content="width=device-width">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;600&display=swap">
+<link rel="stylesheet" href="lib/anim.css"></head><body><main>
+<h1>One radius for three series</h1>
+<p>Drag <i>z</i>. The right picture shows the sizes of the terms of a power series, of its derivative and of its integral. The three rows of dots separate, but they always rise or fall together in the long run.</p>
+<div class="row" id="pick" role="group" aria-label="Power series"></div>
+<div class="two"><div><svg id="plane" role="group" aria-label="Complex plane with the disk of convergence and a movable point z"></svg>
+<div class="row"><button id="go">Move z outward</button><label for="r"><span>|<i>z</i>| = <output id="r-v"></output></span><input type="range" id="r" min="0.05" max="2.8" step="0.01" value="0.9"></label></div></div>
+<div><div class="read"><b id="val"></b><p id="why" style="margin:0"></p></div>
+<svg id="terms" role="img" aria-label="Sizes of the terms on a logarithmic scale"></svg>
+<p style="margin-top:8px"><span style="color:var(--hot)">●</span> derivative &nbsp;<span style="color:var(--main)">●</span> series &nbsp;<span style="color:var(--second)">●</span> integral. Horizontal: <i>n</i> from 1 to 60. Vertical: size of term <i>n</i>, one grid line for each factor 10.</p>
+<p id="t60"></p></div></div>
+<section class="try"><h2>Try this</h2><ol>
+<li>Keep <i>z</i> inside the circle. All three rows eventually fall along nearly parallel lines, so all three series converge.</li>
+<li>Move <i>z</i> outside. All three rows eventually rise, so all three series diverge.</li>
+<li>Set |<i>z</i>| close to 1 in the first series. The factors <i>n</i> and 1/(<i>n</i> + 1) still matter, but they grow or shrink much more slowly than a power of |<i>z</i>|/<i>R</i>.</li>
+<li>Choose Σ <i>z</i>ⁿ/<i>n</i>² with |<i>z</i>| = 1. The series converges there, but at <i>z</i> = 1 its derivative does not. On the circle itself the three series can differ.</li>
+<li>Choose Σ <i>z</i>ⁿ/2ⁿ. The common radius is now 2.</li></ol></section>
+<p><a href="index.html">All animations</a></p>
+</main><script src="lib/anim.js"></script><script>
+{
+const p=A.Plane('plane',[-3,3,-3,3]),q=A.Plane('terms',[-9,62,-26,26],{grid:false,labels:['','']});
+// l(n) = log10 |a_n|, R = radius of convergence
+const S=[{l:n=>0,R:1,t:'Σ zⁿ'},{l:n=>-n*Math.log10(2),R:2,t:'Σ zⁿ/2ⁿ'},{l:n=>-2*Math.log10(n),R:1,t:'Σ zⁿ/n²'}];
+let k=0,busy=0;const P=[[.78,.45]];
+const pow=v=>{const e=Math.floor(v),m=10**(v-e);return Math.abs(v)<3?A.num(10**v,3):A.num(m,1)+'·10<sup>'+String(e).replace('-','−')+'</sup>'};
+function draw(){
+ const s=S[k],z=P[0],r=A.abs(z),L=Math.log10(r),R=s.R;
+ p.draw(p.path(A.range(0,2*Math.PI,120).map(t=>A.polar(R,t)),'fill="var(--main)" fill-opacity=".14"',true)+p.path([[0,0],z],'stroke="var(--mid)" stroke-dasharray="6 6"')+p.text([z[0]+.18,z[1]+.15],'z')+p.text([R*.72+.1,-R*.72-.2],'|z| = '+R));
+ const T=[[n=>s.l(n)+Math.log10(n)+(n-1)*L,'var(--hot)'],[n=>s.l(n)+n*L,'var(--main)'],[n=>s.l(n)-Math.log10(n+1)+(n+1)*L,'var(--second)']];
+ let g='';for(let i=-8;i<9;i++)g+=q.path([[0,3*i],[62,3*i]],`stroke="var(--grid)" stroke-width="${i?1:3}"`);for(const[i,s]of[[6,'10⁶'],[3,'10³'],[0,'1'],[-3,'10⁻³'],[-6,'10⁻⁶']])g+=q.text([-1.2,3*i-.8],s,'text-anchor="end"');
+ for(const[f,c]of T)for(let n=1;n<=60;n++){const v=f(n);if(Math.abs(v)<8.4)g+=q.dot([n,3*v],`r="3.5" fill="${c}"`)}
+ q.draw(g+q.text([61,-25.3],'n','text-anchor="end"'));
+ const d=r/R;A.$('val').textContent='|z|/R = '+A.num(d);
+ A.$('why').textContent=Math.abs(d-1)<.004?'z is on the circle of convergence. Here the three series can behave differently.':d<1?'z is inside the circle. All three series converge.':'z is outside the circle. All three series diverge.';
+ A.$('t60').innerHTML='Term 60: '+T.map(([f,c])=>`<span style="color:${c}">${pow(f(60))}</span>`).join(', &nbsp;');
+}
+const place=p.handles(P,()=>{if(A.abs(P[0])<.05)P[0]=[.05,0];draw();busy=1;const r=A.abs(P[0]);A.$('r').value=r;A.$('r-v').textContent=A.num(r);busy=0},['Point z']);
+const set=A.slider('r',r=>{if(busy)return;P[0]=A.polar(r,A.arg(P[0]));place();draw()});
+A.choose('pick',S.map(s=>`<i>${s.t}</i>`),i=>{k=i;draw()});
+A.$('go').onclick=()=>A.play(7000,s=>set(.3+2.4*s));
+}
+</script></body></html>

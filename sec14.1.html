@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>The complex line integral as a sum</title>
+<meta name="viewport" content="width=device-width">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;600&display=swap">
+<link rel="stylesheet" href="lib/anim.css"></head><body><main>
+<h1>The line integral as a sum of vectors</h1>
+<p>Left: the path <i>C</i> with <i>n</i> steps Δ<i>z<sub>m</sub></i>. Right: the products <i>f</i>(ζ<i><sub>m</sub></i>) Δ<i>z<sub>m</sub></i>, placed one after the other. The end of this chain is the sum, and for large <i>n</i> it approaches the integral.</p>
+<div class="row" id="fs" role="group" aria-label="Function"></div>
+<div class="row" id="cs" role="group" aria-label="Path"></div>
+<div class="row"><button id="go">Build the sum</button><label for="n"><span>Number of steps n = <output id="n-v"></output></span><input type="range" id="n" min="4" max="64" step="1" value="8"></label></div>
+<div class="row" id="ps" role="group" aria-label="Choice of the point zeta"></div>
+<div class="two half"><div><h2>The path <i>C</i></h2><svg id="zp" role="img" aria-label="Path in the z-plane with the steps of the sum"></svg></div>
+<div><h2>The sum</h2><svg id="wp" role="img" aria-label="Chain of the vectors f(zeta) times delta z"></svg></div></div>
+<div class="read" style="margin-top:14px"><b id="val"></b><p id="why" style="margin:0"></p></div>
+<section class="try"><h2>Try this</h2><ol>
+<li>Choose <i>f</i> = 1/<i>z</i> and the unit circle, with ζ in the middle of the step. Every vector of the chain points straight up, and the sum approaches 2π<i>i</i>.</li>
+<li>Choose <i>f</i> = <i>z</i>² and the unit circle. The chain closes: the sum is 0.</li>
+<li>Choose <i>f</i> = <i>z</i>² and compare the quarter circle with the segment. The chains differ, but the integral is the same.</li>
+<li>Now choose <i>f</i> = <i>z̄</i>. The two paths from 1 to <i>i</i> give different integrals. This function is not analytic.</li>
+<li>Take <i>f</i> = 1/<i>z</i> on the quarter circle and double <i>n</i>. The error is divided by about 4 if ζ is in the middle, and by about 2 if ζ is at the start of the step.</li></ol></section>
+<p><a href="index.html">All animations</a></p>
+</main><script src="lib/anim.js"></script><script>
+{
+const pi=Math.PI,z=A.Plane('zp',[-1.5,1.5,-1.5,1.5],{step:.5});
+const F=[z=>A.inv(z),z=>A.mul(z,z),z=>[z[0],-z[1]]];
+const C=[t=>A.polar(1,2*pi*t),t=>A.polar(1,pi*t/2),t=>[1-t,t]];
+// exact integrals: rows = functions, columns = paths
+const E=[[[0,2*pi],[0,pi/2],[0,pi/2]],[[0,0],[-1/3,-1/3],[-1/3,-1/3]],[[0,2*pi],[0,pi/2],[0,1]]];
+const box=[[-4,4,-1,7],[-1.2,1.2,-.6,1.8],[-2.2,2.2,-2.2,2.2]];
+let f=0,c=0,p=.5,n=8,w=null,ready=false;
+function draw(k=n){
+ if(!ready)return;
+ const Z=A.range(0,1,n).map(C[c]),Q=A.range(0,n-1,n-1).map(m=>C[c]((m+p)/n));let S=[0,0];const V=[S];
+ for(let m=0;m<n;m++){S=A.add(S,A.mul(F[f](Q[m]),A.sub(Z[m+1],Z[m])));V.push(S)}
+ const thin=n>24?2:3,part=(P,pl)=>P.slice(1,k+1).map((q,m)=>pl.arrow(P[m],q,m===k-1&&k<n?'var(--hot)':'var(--second)',thin)).join('');
+ z.draw(z.path(A.range(0,1,120).map(C[c]),'stroke-width="3"')+part(Z,z)+(n<=24?Q.slice(0,k).map(q=>z.dot(q,'r="4" fill="var(--hot)"')).join(''):'')+(f===0?z.cross([0,0],'var(--mid)'):''));
+ const e=E[f][c];
+ w.draw(w.path(A.range(0,2*pi,24).map(t=>A.add(e,A.polar(9/600*(w.box[1]-w.box[0]),t))),'stroke="var(--hot)" stroke-width="3"',true)+part(V,w)+w.dot([0,0],'r="5" fill="var(--ink)"'));
+ A.$('val').innerHTML=k<n?'Sum of the first '+k+' of '+n+' terms = '+A.fmt(V[k],3):'Sum = '+A.fmt(S,3);
+ A.$('why').innerHTML='Integral = '+A.fmt(e,3)+' (small red circle)'+(k<n?'':'<br>Error |sum − integral| = '+A.num(A.abs(A.sub(S,e)),4))}
+const fresh=()=>{A.stop();w=A.Plane('wp',box[c?1:f===1?2:0],{step:c||f===1?.5:1,labels:['Re','Im']});draw()};
+A.choose('fs',['f = 1/z','f = z²','f = z̄'],i=>{f=i;fresh()});
+A.choose('cs',['Unit circle','Quarter circle 1 to i','Segment 1 to i'],i=>{c=i;fresh()});
+A.choose('ps',['ζ in the middle of the step','ζ at the start of the step'],i=>{p=i?0:.5;A.stop();draw()});
+A.slider('n',v=>{n=v;draw()},v=>v);
+ready=true;draw();
+A.$('go').onclick=()=>A.play(6000,s=>draw(Math.max(1,Math.round(s*n))));
+}
+</script></body></html>

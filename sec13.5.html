@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>The exponential map</title>
+<meta name="viewport" content="width=device-width">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;600&display=swap">
+<link rel="stylesheet" href="lib/anim.css"></head><body><main>
+<h1>The exponential map</h1>
+<p>Drag the dot to move the square in the <i>z</i>-plane. Its image under <i>w</i> = <i>e<sup>z</sup></i> is drawn in the <i>w</i>-plane: vertical sides become arcs, horizontal sides become pieces of rays.</p>
+<div class="row"><button id="up">Move up by 2π</button><button id="left">Move left</button><button id="reset">Reset</button>
+<label for="s"><span>Side of the square <output id="s-v"></output></span><input type="range" id="s" min="0.1" max="2" step="0.05" value="0.8"></label></div>
+<div class="two half"><div><h2><i>z</i>-plane</h2><svg id="zp" role="group" aria-label="z-plane with a movable square"></svg></div>
+<div><h2><i>w</i>-plane</h2><svg id="wp" role="img" aria-label="Image of the square under the exponential function"></svg>
+<div class="read" style="margin-top:14px"><b id="val"></b><p id="why" style="margin:0"></p></div></div></div>
+<p style="margin-top:10px">The shaded strip −π &lt; <i>y</i> ≤ π is the fundamental region. The dashed circle is |<i>w</i>| = 1. Blue sides of the square go to blue arcs, purple sides go to purple ray segments.</p>
+<section class="try"><h2>Try this</h2><ol>
+<li>Press Move up by 2π. The image goes once around the origin and returns to its starting place, because <i>e</i><sup><i>z</i>+2π<i>i</i></sup> = <i>e<sup>z</sup></i>.</li>
+<li>Press Move left. The image shrinks towards 0 but never reaches it, because |<i>e<sup>z</sup></i>| = <i>e<sup>x</sup></i> &gt; 0.</li>
+<li>Put the dot on the <i>y</i>-axis. Its image lies on the unit circle, whatever <i>y</i> is.</li>
+<li>Make the square large. The sides of the image are curved or have different lengths, but its corners are still right angles: the map is conformal.</li>
+<li>Drag the square up out of the strip. The image only passes over points that the strip already covers.</li></ol></section>
+<p><a href="index.html">All animations</a></p>
+</main><script src="lib/anim.js"></script><script>
+{
+const T=2*Math.PI,z=A.Plane('zp',[-6,6,-4.2,9]),w=A.Plane('wp',[-5,5,-5,5],{labels:['u','v']});
+let side=.8,P=[[.5,.8]];
+const seg=(a,b)=>A.range(0,1,60).map(t=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]);
+function draw(){
+ const lim=1.55-side/2;P[0][0]=Math.min(P[0][0],lim); // keeps the image inside the picture
+ const [x,y]=P[0],h=side/2,c=[[x-h,y-h],[x+h,y-h],[x+h,y+h],[x-h,y+h]],S=[0,1,2,3].map(i=>seg(c[i],c[(i+1)%4])),all=S.flat(),col=i=>i%2?'stroke="var(--second)"':'';
+ const strip=z.path([[-6,-T/2],[6,-T/2],[6,T/2],[-6,T/2]],'fill="var(--soft)" stroke="none" fill-opacity=".7"',true);
+ const lines=z.path([[-6,-T/2],[6,-T/2]],'stroke="var(--mid)" stroke-width="2" stroke-dasharray="7 6"')+z.path([[-6,T/2],[6,T/2]],'stroke="var(--mid)" stroke-width="2"')+z.text([-5.8,T/2+.15],'y = π')+z.text([-5.8,-T/2-.6],'y = −π');
+ z.draw(strip+'<path d="M300 0V660M0 450H600" stroke="var(--grid)" stroke-width="2.5"/>'+lines+z.text([5.7,.2],'x')+z.path(all,'fill="var(--main)" fill-opacity=".18" stroke="none"',true)+S.map((s,i)=>z.path(s,col(i)+' stroke-width="4"')).join(''));
+ const e=A.exp(P[0]),I=S.map(s=>s.map(A.exp));
+ w.draw(w.path(A.range(0,T,90).map(t=>A.polar(1,t)),'stroke="var(--mid)" stroke-width="2" stroke-dasharray="6 6"')+w.path([[0,0],e],'stroke="var(--mid)" stroke-width="2"')+w.path(I.flat(),'fill="var(--main)" fill-opacity=".18" stroke="none"',true)+I.map((s,i)=>w.path(s,col(i)+' stroke-width="4"')).join('')+w.dot([0,0],'r="4" fill="var(--ink)"')+w.dot(e,'fill="var(--hot)"'));
+ A.$('val').innerHTML='z = '+A.fmt(P[0])+'<br>e<sup>z</sup> = '+A.fmt(e);
+ A.$('why').innerHTML='|e<sup>z</sup>| = e<sup>x</sup> = '+A.num(Math.exp(x),3)+'. An argument of e<sup>z</sup> is y = '+A.num(y)+', and Arg e<sup>z</sup> = '+A.num(A.arg(e))+'.'}
+const place=z.handles(P,draw,['Centre of the square']);
+const go=(ms,f)=>{const a=[...P[0]];A.play(ms,s=>{P[0]=f(a,s);draw();place()})};
+A.slider('s',v=>{side=v;draw();place()});
+A.$('up').onclick=()=>{if(P[0][1]>8.7-T)P[0][1]-=T;go(6000,(a,s)=>[a[0],a[1]+T*s])};
+A.$('left').onclick=()=>go(4000,(a,s)=>[a[0]+(-4-a[0])*s,a[1]]);
+A.$('reset').onclick=()=>{A.stop();P[0]=[.5,.8];draw();place()};
+}
+</script></body></html>

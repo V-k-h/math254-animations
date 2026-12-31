@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Zooming in on a singularity</title>
+<meta name="viewport" content="width=device-width">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;600&display=swap">
+<link rel="stylesheet" href="lib/anim.css"></head><body><main>
+<h1>Zooming in on a singularity</h1>
+<p>Each function has an isolated singularity at 0. Shrink the circle |<i>z</i>| = <i>r</i>. The left picture zooms with it, and the right picture shows |<i>f</i>(<i>z</i>)| along the circle.</p>
+<div class="row" id="pick" role="group" aria-label="Function"></div>
+<div class="two"><div><svg id="plane" role="img" aria-label="Colour picture of the function near 0 with the circle of radius r"></svg>
+<div class="row"><button id="go">Zoom in</button><label for="s"><span><i>r</i> = <output id="s-v"></output></span><input type="range" id="s" min="0" max="1" step="0.005" value="0.4"></label></div>
+<p>The colour shows the argument of <i>f</i>(<i>z</i>). The brightness goes from dark to light each time |<i>f</i>(<i>z</i>)| doubles.</p></div>
+<div><div class="read"><b id="val"></b><p id="why" style="margin:0"></p></div>
+<svg id="mod" role="img" aria-label="Absolute value of f along the circle on a logarithmic scale"></svg>
+<p style="margin-top:8px">|<i>f</i>(<i>z</i>)| on the circle, from angle 0 to 2π, on a logarithmic scale.</p></div></div>
+<section class="try"><h2>Try this</h2><ol>
+<li>(sin <i>z</i>)/<i>z</i>: the curve becomes a flat line at 1. Putting <i>f</i>(0) = 1 removes the singularity.</li>
+<li>1/<i>z</i> and 1/<i>z</i>²: |<i>f</i>| has the same value on the whole circle, and it grows beyond every bound. Go once around 0: all colours appear once for 1/<i>z</i> and twice for 1/<i>z</i>². This number is the order of the pole.</li>
+<li><i>e</i><sup>1/<i>z</i></sup>: on every small circle |<i>f</i>| takes very large and very small values. It has no limit and does not tend to infinity.</li>
+<li>For <i>e</i><sup>1/<i>z</i></sup> zoom in and count the colours near the upper and lower side of the circle. There are more and more of them: near 0 the function takes every value except 0 again and again.</li></ol></section>
+<p><a href="index.html">All animations</a></p>
+</main><script src="lib/anim.js"></script><script>
+{
+const p=A.Plane('plane',[-1.25,1.25,-1.25,1.25],{grid:false,labels:['','']}),q=A.Plane('mod',[-.95,6.45,-3.1,3.1],{grid:false,labels:['','']});
+const F=[
+ {t:'(sin z)/z',f:z=>A.div(A.sin(z),z),k:'Removable singularity: |f| tends to one finite value.'},
+ {t:'1/z',f:A.inv,k:'Simple pole: |f| tends to infinity on the whole circle.'},
+ {t:'1/z²',f:z=>A.inv(A.mul(z,z)),k:'Pole of second order: |f| tends to infinity, faster than for 1/z.'},
+ {t:'e<sup>1/z</sup>',f:z=>A.exp(A.inv(z)),k:'Essential singularity: here the smallest value tends to 0 and the largest to infinity.'}];
+let k=0,r=.3;const n=220,cv=document.createElement('canvas');cv.width=cv.height=n;const cx=cv.getContext('2d'),im=cx.createImageData(n,n);
+// colour from the argument, brightness from the fractional part of log2 |f|
+function colour(w){const h=(A.arg(w)/Math.PI*3+6)%6,m=Math.log2(A.abs(w))+.5,b=.62+.38*(m-Math.floor(m)),c=x=>{const u=Math.max(0,Math.min(1,Math.abs((h+x)%6-3)-1));return 255*b*(.25+.75*u)};return[c(0),c(4),c(2)]}
+const sci=v=>{if(v>=.01&&v<1e4)return A.num(v,v<10?3:0);const e=Math.floor(Math.log10(v));return A.num(v/10**e,1)+'·10<sup>'+String(e).replace('-','−')+'</sup>'};
+function draw(){
+ const f=F[k].f,H=1.25*r;
+ for(let j=0;j<n;j++)for(let i=0;i<n;i++){const z=[((i+.5)/n*2-1)*H,(1-(j+.5)/n*2)*H],c=colour(f(z)),o=4*(j*n+i);im.data[o]=c[0];im.data[o+1]=c[1];im.data[o+2]=c[2];im.data[o+3]=255}
+ cx.putImageData(im,0,0);
+ const ring=A.range(0,2*Math.PI,120).map(t=>A.polar(1,t));
+ p.draw(`<image href="${cv.toDataURL()}" x="0" y="0" width="600" height="600"/>`+p.path(ring,'stroke="#fff" stroke-width="7"',true)+p.path(ring,'stroke="#000" stroke-width="3"',true)+p.dot([0,0],'r="6" fill="#000" stroke="#fff" stroke-width="2"'));
+ const V=A.range(0,2*Math.PI,360).map(t=>[t,Math.log10(A.abs(f(A.polar(r,t))))]);let lo=Infinity,hi=-Infinity;V.forEach(v=>{lo=Math.min(lo,v[1]);hi=Math.max(hi,v[1])});
+ const s=.32;let g='';for(let i=-9;i<10;i+=3)g+=q.path([[0,i*s],[6.45,i*s]],`stroke="var(--grid)" stroke-width="${i?1:3}"`)+q.text([-.1,i*s-.08],i?'10'+(i<0?'⁻':'')+'⁰¹²³⁴⁵⁶⁷⁸⁹'[Math.abs(i)]:'1','text-anchor="end"');
+ for(const[t,l]of[[Math.PI/2,'π/2'],[Math.PI,'π'],[1.5*Math.PI,'3π/2'],[2*Math.PI,'2π']])g+=q.path([[t,-2.9],[t,2.9]],'stroke="var(--grid)" stroke-width="1"')+q.text([t-.06,-3.05],l,'text-anchor="end"');
+ q.draw(g+q.path(V.map(v=>[v[0],v[1]*s]),'stroke-width="4"'));
+ A.$('val').innerHTML=hi-lo<1e-9?'|f(z)| = '+sci(10**hi)+' on the circle':sci(10**lo)+' ≤ |f(z)| ≤ '+sci(10**hi);
+ A.$('why').textContent=F[k].k;
+}
+const set=A.slider('s',s=>{r=.05**s;draw()},s=>A.num(.05**s,3));
+A.choose('pick',F.map(f=>`<i>${f.t}</i>`),i=>{k=i;draw()},3);
+A.$('go').onclick=()=>A.play(7000,s=>set(s));
+}
+</script></body></html>

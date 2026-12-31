@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Circles and lines map to circles and lines</title>
+<meta name="viewport" content="width=device-width">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;600&display=swap">
+<link rel="stylesheet" href="lib/anim.css"></head><body><main>
+<h1>Circles and lines map to circles and lines</h1>
+<p>Drag the two points on the left. The curve <i>C</i> and its image under a linear fractional transformation are always a circle or a line. The red cross marks the point that is mapped onto ∞.</p>
+<div class="row" id="map" role="group" aria-label="Mapping"></div>
+<div class="row"><span id="kind" class="row" style="margin:0" role="group" aria-label="Curve"></span><button id="unit">Unit circle</button><button id="real">x-axis</button><button id="go">Slide across the cross</button></div>
+<div class="read" aria-live="off"><b id="val"></b><p id="why" style="margin:0"></p></div>
+<div class="two half"><div><h2><i>z</i>-plane</h2><svg id="z" role="group" aria-label="z-plane with a movable circle or line"></svg></div>
+<div><h2><i>w</i>-plane</h2><svg id="w" role="img" aria-label="w-plane with the image"></svg></div></div>
+<section class="try"><h2>Try this</h2><ol>
+<li>Choose <i>w</i> = 1/<i>z</i> and drag the circle until it passes through 0. Its image becomes larger and larger, and then it is a line.</li>
+<li>Press Unit circle for <i>w</i> = 1/<i>z</i>. The circle is mapped onto itself, but its inside goes to the outside.</li>
+<li>Choose <i>w</i> = (<i>z</i> − <i>i</i>)/(−<i>iz</i> + 1) and press <i>x</i>-axis. The image is the unit circle, as in the example of the lecture.</li>
+<li>Choose <i>w</i> = (1 + <i>z</i>)/(1 − <i>z</i>) and press Unit circle. The unit disk is mapped onto the right half-plane.</li>
+<li>Compare the blue point, the image of the center, with the center of the image circle. In general they are different.</li></ol></section>
+<p><a href="index.html">All animations</a></p>
+</main><script src="lib/anim.js"></script><script>
+{
+const M=[ // name, [a,b,c,d]
+ ['w = 1/z',[[0,0],[1,0],[1,0],[0,0]]],
+ ['w = (z − i)/(−iz + 1)',[[1,0],[0,-1],[0,-1],[1,0]]],
+ ['w = (1 + z)/(1 − z)',[[1,0],[1,0],[-1,0],[1,0]]]];
+const Z=A.Plane('z',[-3,3,-3,3]),W=A.Plane('w',[-3,3,-3,3],{labels:['u','v']});
+let m=0,line=0;const P=[[1.4,.6],[2.3,.6]],conj=z=>[z[0],-z[1]];
+const f=z=>{const[a,b,c,d]=M[m][1];return A.div(A.add(A.mul(a,z),b),A.add(A.mul(c,z),d))},pole=()=>A.sc(-1,A.div(M[m][1][3],M[m][1][2]));
+// closed circle or long straight line as path data
+const circ=(Q,c,r)=>{const R=r*100;return`M${Q.X(c[0])-R} ${Q.Y(c[1])}a${R} ${R} 0 1 0 ${2*R} 0a${R} ${R} 0 1 0 ${-2*R} 0Z`};
+const pathd=(d,a)=>`<path d="${d}" ${a}/>`,S='fill="none" stroke="var(--main)" stroke-width="4"',F='fill="var(--main)" fill-opacity=".15" fill-rule="evenodd"';
+const long=(p,q)=>{const u=A.sc(9/A.abs(A.sub(q,p)),A.sub(q,p));return[A.sub(p,u),A.add(p,u)]};
+function image(){ // image of C: {line:[p,q]} or {c,r}
+ const p=pole(),[c,q]=P,d=A.sub(q,c),r=A.abs(d);let s,gap;
+ if(line){s=A.add(c,A.mul(d,conj(A.div(A.sub(p,c),d))));gap=A.abs(A.sub(s,p))/2}
+ else{const e=A.sub(p,c),n=A.abs(e);gap=Math.abs(n-r);s=n<1e-9?null:A.add(c,A.sc(r*r/n/n,e))}
+ if(gap<.012){ // C passes through the pole: use two other points of C
+  const e=A.sub(p,c),t=line?[A.add(p,d),A.sub(p,d)]:[A.add(c,A.mul(e,[0,1])),A.sub(c,e)];return{line:[f(t[0]),f(t[1])]}}
+ const C=s?f(s):A.div(M[m][1][0],M[m][1][2]);return{c:C,r:A.abs(A.sub(f(A.abs(A.sub(q,p))<1e-6?A.sub(c,d):q),C)),inside:!line&&A.abs(A.sub(p,c))<r}}
+function draw(){
+ const p=pole(),[c,q]=P,r=A.abs(A.sub(q,c));if(r<.05)return;
+ Z.draw((line?Z.path(long(c,q),'stroke-width="4"'):pathd(circ(Z,c,r),F)+pathd(circ(Z,c,r),S))+Z.cross(p)+(line?'':Z.path([c,q],'stroke="var(--mid)" stroke-width="1.5"')));
+ const I=image();let h='';
+ if(I.line){const[a,b]=long(...I.line);
+  if(!line){const n=A.sub(b,a),k=f(c),t=A.mul(n,[0,1]),g=((k[0]-a[0])*t[0]+(k[1]-a[1])*t[1])>0?1:-1;h+=W.path([a,b,A.add(b,A.sc(g,t)),A.add(a,A.sc(g,t))],'fill="var(--main)" fill-opacity=".15" stroke="none"',true)}
+  h+=W.path([a,b],'stroke-width="4"')}
+ else{const d=circ(W,I.c,I.r);if(!line)h+=pathd((I.inside?'M0 0H600V600H0Z':'')+d,F);h+=pathd(d,S)}
+ const fc=f(c);if(!line&&isFinite(fc[0])&&A.abs(fc)<40)h+=W.dot(fc,'fill="var(--second)"');
+ W.draw(h);
+ const C=line?'line':'circle';
+ A.$('val').textContent=I.line?'The image is a straight line':'Image: circle, center '+A.fmt(I.c)+', radius '+A.num(I.r);
+ A.$('why').textContent=I.line?'The '+C+' C passes through the point that is mapped onto ∞, so its image is unbounded.':
+  line?'C does not pass through the red cross. Its image is a circle through f(∞) = '+A.fmt(A.div(M[m][1][0],M[m][1][2]))+'.':
+  I.inside?'The red cross is inside C. The disk inside C is mapped onto the region outside the image circle.':'The red cross is outside C. The disk inside C is mapped onto the disk inside the image circle.';
+ if(!line)A.$('why').textContent+=' The blue point is the image of the center of C.'}
+const place=Z.handles(P,i=>{if(!i&&!line){P[1]=Z.clamp(A.add(P[0],off))}else off=A.sub(P[1],P[0]);draw()},['Center, or first point of the line','Point on C']);
+let off=A.sub(P[1],P[0]);
+const put=(a,b)=>{P[0]=a;P[1]=b;off=A.sub(b,a);place();draw()};
+const kind=A.choose('kind',['Circle','Line'],i=>{line=i;draw()});
+A.choose('map',M.map(x=>x[0]),i=>{A.stop();m=i;draw()});
+A.$('unit').onclick=()=>{A.stop();kind(0);put([0,0],[1,0])};
+A.$('real').onclick=()=>{A.stop();kind(1);put([-1,0],[1,0])};
+A.$('go').onclick=()=>{kind(0);const p=pole();A.play(9000,s=>{const c=[p[0]+1.9-1.9*s,p[1]+.25*(1-s)];put(c,A.add(c,[0,-.8]))})};
+place();draw();
+}
+</script></body></html>

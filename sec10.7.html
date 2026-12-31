@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Flux out of small boxes</title>
+<meta name="viewport" content="width=device-width">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;600&display=swap">
+<link rel="stylesheet" href="lib/anim.css"></head><body><main>
+<h1>Flux out of small boxes</h1>
+<p>Cut the box 0 ≤ <i>x</i>, <i>y</i>, <i>z</i> ≤ 1 into small boxes and add the fluxes out of all of them. Two neighbours share a face, and what leaves one enters the other. So the inner faces cancel, and only the flux through the outer surface <i>S</i> remains. Drag the picture to turn it.</p>
+<div class="row" id="pick" role="group" aria-label="Vector field"></div>
+<div class="row" id="cut" role="group" aria-label="Boxes per side"></div>
+<div class="two"><div><svg id="view" role="img" aria-label="A box cut into smaller boxes, with an arrow for the flux through each face"></svg>
+<div class="row"><button id="go">Pull apart</button><label for="g"><span>Distance between the boxes</span><input type="range" id="g" min="0" max="1" step="0.01" value="0.6"></label></div></div>
+<div><div class="read"><b id="val"></b><p id="more" style="margin:0"></p></div>
+<div class="read"><b id="one"></b><p id="why" style="margin:0"></p></div>
+<p><span style="color:var(--main)">Purple arrow: flux out of the box.</span> <span style="color:var(--second)">Blue arrow: flux into the box.</span> The length shows the mean of <b>F</b> · <b>n</b> on the face. Faces with no flux have no arrow.</p></div></div>
+<section class="try"><h2>Try this</h2><ol>
+<li>Take [<i>x</i>, <i>y</i>, <i>z</i>] and 2 boxes per side. On each inner face a purple arrow of one box meets a blue arrow of its neighbour with the same length.</li>
+<li>Take [<i>x</i>³, <i>y</i>³, <i>z</i>³] and increase the number of boxes. The sum of div <b>F</b> Δ<i>V</i> approaches the flux 3 through <i>S</i>. In the limit this is the divergence theorem.</li>
+<li>For the same field, watch the red box. Its flux divided by its volume gets closer to div <b>F</b> at its center as the boxes shrink.</li>
+<li>Take [<i>y</i>, <i>x</i>, 0]. Fluid passes through every box, but div <b>F</b> = 0, so each box loses as much as it gains.</li></ol></section>
+<p><a href="index.html">All animations</a></p>
+</main><script src="lib/anim.js"></script><script>
+{
+const F=[{n:'[x, y, z]',f:p=>p,d:()=>3},{n:'[x³, y³, z³]',f:p=>p.map(t=>t**3),d:p=>3*(p[0]**2+p[1]**2+p[2]**2)},{n:'[y, x, 0]',f:p=>[p[1],p[0],0],d:()=>0}];
+const V=A.View3('view',{scale:200,height:600,yaw:-.62,pitch:.42,center:[.5,.5,.5]}),q=.5/Math.sqrt(3);let i=0,n=1,gap=.6;
+// mean of F_k on the face x_k = v of the box with center c and side h (2 x 2 Gauss points, exact for these fields)
+const mean=(f,c,h,k,v)=>{const[a,b]=[0,1,2].filter(j=>j!==k);let s=0;for(const e of[-q,q])for(const w of[-q,q]){const p=[...c];p[k]=v;p[a]+=e*h;p[b]+=w*h;s+=f(p)[k]}return s/4};
+function boxes(m){const h=1/m,B=[];for(let x=0;x<m;x++)for(let y=0;y<m;y++)for(let z=0;z<m;z++){const c=[(x+.5)*h,(y+.5)*h,(z+.5)*h],s=[];for(let k=0;k<3;k++)for(const e of[-1,1])s.push({k,e,m:e*mean(F[i].f,c,h,k,c[k]+e*h/2)});B.push({c,h,s,flux:s.reduce((t,o)=>t+o.m*h*h,0)})}return B}
+function draw(){
+ const B=boxes(n),h=1/n,S=boxes(1)[0].flux,T=B.reduce((t,b)=>t+b.flux,0),D=B.reduce((t,b)=>t+F[i].d(b.c)*h**3,0),R=B.find(b=>b.c[0]>1-h&&b.c[1]<h&&b.c[2]>1-h);
+ V.draw(()=>{const it=[];for(const b of B){const hot=b===R,o=b.c.map(t=>.5+(t-.5)*(1+gap*(n>1))),col=hot?'var(--hot)':'var(--main)';
+  for(const{k,e,m}of b.s){const[a,w]=[0,1,2].filter(j=>j!==k),P=(s,t)=>{const p=[...o];p[k]+=e*h/2;p[a]+=s*h/2;p[w]+=t*h/2;return p},c=P(0,0),L=Math.abs(m)*.42/n**.6;
+   it.push(V.quad([P(-1,-1),P(1,-1),P(1,1),P(-1,1)],col,`fill-opacity="${hot?.22:.1}" stroke="${col}" stroke-width="1.3"`));
+   if(L>.012){const f=[...c];f[k]+=e*L;it.push(m>0?V.arrow(c,f,'var(--main)',n>2?2.5:4):V.arrow(f,c,'var(--second)',n>2?2.5:4))}}}
+  return it});
+ A.$('val').textContent='Flux through S: '+A.num(S,4);
+ A.$('more').innerHTML=`Sum of the fluxes out of ${n**3===1?'the box':'all '+n**3+' boxes'}: ${A.num(T,4)}<br>Sum of div F(center) ΔV: ${A.num(D,4)}`;
+ A.$('one').textContent='Red box: flux / volume = '+A.num(R.flux/h**3,4);
+ A.$('why').textContent=`div F at its center [${R.c.map(t=>A.num(t,3)).join(', ')}]: ${A.num(F[i].d(R.c),4)}`}
+const set=A.slider('g',v=>{gap=v;draw()});
+A.choose('cut',['1 box','2 × 2 × 2','3 × 3 × 3','4 × 4 × 4'],k=>{n=k+1;draw()},1);
+A.choose('pick',F.map(f=>'F = '+f.n),k=>{i=k;draw()});
+A.$('go').onclick=()=>A.play(2500,set);
+}
+</script></body></html>

@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>The derivative from every direction</title>
+<meta name="viewport" content="width=device-width">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;600&display=swap">
+<link rel="stylesheet" href="lib/anim.css"></head><body><main>
+<h1>The derivative from every direction</h1>
+<p>Drag <i>z</i>₀ and choose the direction and length of Δ<i>z</i>. The derivative exists only if the difference quotient <i>q</i> approaches the same number from every direction.</p>
+<div class="row" id="pick" role="group" aria-label="Function"></div>
+<div class="two half"><div><h2><i>z</i>₀ and <i>z</i>₀ + Δ<i>z</i></h2><svg id="plane" role="group" aria-label="Plane with movable point z0"></svg></div>
+<div><h2>The quotient <i>q</i> = (<i>f</i>(<i>z</i>₀ + Δ<i>z</i>) − <i>f</i>(<i>z</i>₀)) / Δ<i>z</i></h2><svg id="quot" role="img" aria-label="Difference quotient for the chosen direction and for all directions"></svg></div></div>
+<div class="row"><button id="go">Let Δz approach 0</button><button id="spin">Turn Δz</button>
+<label for="h"><span>|Δ<i>z</i>| = <output id="h-v"></output></span><input type="range" id="h" min="0.001" max="1" step="0.001" value="0.8"></label>
+<label for="a"><span>Direction <output id="a-v"></output></span><input type="range" id="a" min="0" max="360" step="1" value="30"></label></div>
+<div class="read"><b id="val"></b><p id="why" style="margin:0;min-height:3.2em"></p></div>
+<section class="try"><h2>Try this</h2><ol>
+<li>Choose <i>z</i>² and let Δ<i>z</i> approach 0. The blue curve, which shows <i>q</i> for all directions, shrinks to the point 2<i>z</i>₀.</li>
+<li>Choose <i>z̄</i>. The blue curve is always the unit circle. No matter how small Δ<i>z</i> is, <i>q</i> depends on the direction, so there is no derivative.</li>
+<li>For <i>z̄</i> compare the directions 0° and 90°. The quotient is 1 and −1.</li>
+<li>Choose |<i>z</i>|². The curve shrinks to a circle of radius |<i>z</i>₀|. Move <i>z</i>₀ to 0: only there the derivative exists.</li></ol></section>
+<p><a href="index.html">All animations</a></p>
+</main><script src="lib/anim.js"></script><script>
+{
+const p=A.Plane('plane',[-2.2,2.2,-2.2,2.2]),q=A.Plane('quot',[-4,4,-4,4],{labels:['Re','Im']}),P=[[.7,.5]],conj=z=>[z[0],-z[1]];
+// f, and the derivative (null if it does not exist)
+const F=[['z²',z=>A.mul(z,z),z=>A.sc(2,z)],['z³/3',z=>A.sc(1/3,A.mul(z,A.mul(z,z))),z=>A.mul(z,z)],['z̄',conj,()=>null],['|z|²',z=>[z[0]**2+z[1]**2,0],z=>A.abs(z)<1e-9?[0,0]:null]];
+let k=0,h=.8,a=Math.PI/6,ready=0;
+const quo=t=>{const d=A.polar(h,t),f=F[k][1];return A.div(A.sub(f(A.add(P[0],d)),f(P[0])),d)};
+function draw(){
+ if(!ready)return;const z=P[0],w=A.add(z,A.polar(h,a)),Q=quo(a),D=F[k][2](z),R=A.range(0,2*Math.PI,180);
+ p.draw(p.path(R.map(t=>A.add(z,A.polar(h,t))),'stroke="var(--second)" stroke-width="2.5"',true)+p.arrow(z,w,'var(--hot)',3)+p.text(z,'z₀','dx="-14" dy="28" text-anchor="end"')+(h>.25?p.text(A.add(w,A.polar(.13,a)),'z₀ + Δz',`dy="${7-7*Math.sin(a)}" text-anchor="${Math.abs(Math.cos(a))<.3?'middle':Math.cos(a)>0&&w[0]<1.7?'start':'end'}"`):''));
+ const inside=A.abs(A.sub(Q,q.clamp(Q)))<1e-9;
+ q.draw(q.path(R.map(quo),'stroke="var(--second)" stroke-width="3"',true)+(D?q.cross(D,'var(--main)'):'')+q.dot(Q,'fill="var(--hot)" r="7"')+(inside?q.text(Q,'q',Q[0]>3.4?'dx="-14" dy="-12" text-anchor="end"':'dx="12" dy="-12"'):''));
+ A.$('val').textContent='q = '+A.fmt(Q,3)+(inside?'':' (outside the picture)');
+ A.$('why').textContent=D?`f ′(z₀) = ${A.fmt(D,3)} (purple cross), and |q − f ′(z₀)| = ${A.num(A.abs(A.sub(Q,D)),3)}. For every direction this distance approaches 0 as Δz approaches 0.`:
+  k==2?'f ′(z₀) does not exist. For every length of Δz the values of q fill the whole unit circle.':`f ′(z₀) does not exist. As Δz approaches 0, the values of q approach a circle with center z̄₀ and radius |z₀| = ${A.num(A.abs(z),3)}, not one point.`;
+}
+// near 0 the point z0 snaps to 0, so that |z|^2 can be tested exactly there
+const place=p.handles(P,()=>{if(A.abs(P[0])<.06)P[0]=[0,0];draw()},['z₀']);
+const setH=A.slider('h',v=>{h=v;draw()},v=>A.num(v,3)),setA=A.slider('a',v=>{a=v*Math.PI/180;draw()},v=>A.num(v,0)+'°');
+A.choose('pick',F.map(f=>f[0]),i=>{k=i;ready=1;draw()});
+A.$('go').onclick=()=>{const s0=h<.05?.8:h;A.play(5000,s=>setH(s0*(.001/s0)**s))};
+A.$('spin').onclick=()=>{const a0=Math.round(a*180/Math.PI)%360;A.play(6000,s=>setA(s<1?(a0+360*s)%360:a0))};
+}
+</script></body></html>

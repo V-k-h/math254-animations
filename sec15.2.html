@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Circle of convergence</title>
+<meta name="viewport" content="width=device-width">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;600&display=swap">
+<link rel="stylesheet" href="lib/anim.css"></head><body><main>
+<h1>Circle of convergence</h1>
+<p>Drag <i>z</i>. Inside the circle of convergence the partial sums approach the sum <i>s</i>(<i>z</i>), and outside they do not. In the dark region the partial sum <i>s<sub>N</sub></i> already has an error below 0.01.</p>
+<div class="row" id="pick" role="group" aria-label="Power series"></div>
+<div class="two half"><div><h2>The point <i>z</i></h2><svg id="plane" role="group" aria-label="Plane with the circle of convergence and the movable point z"></svg></div>
+<div><h2>Partial sums at <i>z</i></h2><svg id="sum" role="img" aria-label="Partial sums joined by segments"></svg></div></div>
+<div class="row"><button id="go">Add terms</button><label for="n"><span>N = <output id="n-v"></output></span><input type="range" id="n" min="1" max="60" step="1" value="8"></label></div>
+<div class="read"><b id="val"></b><b id="lim"></b><p id="why" style="margin:0;min-height:3.2em"></p></div>
+<section class="try"><h2>Try this</h2><ol>
+<li>Choose ∑ <i>z<sup>n</sup></i> and press “Add terms”. The dark region grows toward the circle |<i>z</i>| = 1, but it never contains the whole disk.</li>
+<li>Move <i>z</i> to the outside of the circle. In the end more terms make |<i>s<sub>N</sub></i>| larger, and the partial sums do not approach a limit.</li>
+<li>Choose ∑ 2<i><sup>n</sup>z<sup>n</sup></i>. The radius of convergence is 1/2.</li>
+<li>Choose ∑ <i>z<sup>n</sup></i>/<i>n</i>!. Here <i>R</i> = ∞, and the dark region soon covers the whole picture.</li>
+<li>Choose ∑ <i>n</i>! <i>z<sup>n</sup></i>. Here <i>R</i> = 0. Take a small <i>z</i> ≠ 0: the terms first decrease, but in the end the partial sums leave every bound.</li></ol></section>
+<p><a href="index.html">All animations</a></p>
+</main><script src="lib/anim.js"></script><script>
+{
+const p=A.Plane('plane',[-2,2,-2,2],{labels:['x','y']}),P=[[.55,.5]],TAU=2*Math.PI,ang=A.range(0,TAU,144),one=[1,0];
+// c(n)=a_n/a_{n-1}; from: first index; s: the sum
+const F=[{n:'∑ z<sup>n</sup>',c:n=>1,s:z=>A.inv(A.sub(one,z)),R:1},
+ {n:'∑ z<sup>n</sup>/n',from:1,c:n=>n===1?1:(n-1)/n,s:z=>A.sc(-1,A.log(A.sub(one,z))),R:1},
+ {n:'∑ 2<sup>n</sup>z<sup>n</sup>',c:n=>2,s:z=>A.inv(A.sub(one,A.sc(2,z))),R:.5},
+ {n:'∑ z<sup>n</sup>/n!',c:n=>1/n,s:A.exp,R:Infinity},
+ {n:'∑ n! z<sup>n</sup>',c:n=>n,R:0}];
+const sci=t=>String(t).replace(/e([+-])(\d+)/,(m,a,b)=>' · 10<sup>'+(a==='-'?'−':'')+b+'</sup>');
+let k=0,N=8,ready=0,cache={};
+const sums=(f,z,N)=>{let t=one,s=f.from?[0,0]:one;const S=[[0,0],s];for(let n=1;n<=N;n++){t=A.sc(f.c(n),A.mul(t,z));s=A.add(s,t);S.push(s)}return S};
+const last=(f,z,N)=>{let a=1,b=0,x=f.from?0:1,y=0;for(let n=1;n<=N;n++){const c=f.c(n),u=c*(a*z[0]-b*z[1]);b=c*(a*z[1]+b*z[0]);a=u;x+=a;y+=b}return[x,y]};
+function region(){const f=F[k],key=k+'-'+N;return cache[key]??=f.R?ang.map(t=>{const m=Math.min(f.R,2.9),h=m/70;const bad=r=>{const z=A.polar(r,t);return f.R<9&&r>f.R-1e-9||A.abs(A.sub(last(f,z,N),f.s(z)))>.01};let r=0;while(r+h<m+1e-9&&!bad(r+h))r+=h;for(let d=h/2;d>1e-3;d/=2)if(r+d<=m&&!bad(r+d))r+=d;return A.polar(r,t)}):[]}
+function draw(){if(!ready)return;
+ const f=F[k],z=P[0],r=A.abs(z),R=f.R,on=Math.abs(r-R)<.004,ins=r<R&&!on,S=sums(f,z,N),sn=S[S.length-1],s=ins||(!R&&!r)?(R?f.s(z):one):null;
+ let h='';if(R===Infinity)h+=p.path([[-2,-2],[2,-2],[2,2],[-2,2]],'fill="var(--main)" fill-opacity=".1" stroke="none"',true);
+ else if(R)h+=p.path(ang.map(t=>A.polar(R,t)),'fill="var(--main)" fill-opacity=".1" stroke-width="4"',true)+p.text(A.polar(R+.1,-.75),'R = '+R,'dy="14"');
+ if(R)h+=p.path(region(),'fill="var(--main)" fill-opacity=".38" stroke="none"',true);
+ p.draw(h+p.text([z[0]+.1,z[1]+.12],'z'));
+ let x0=0,x1=1,y0=0,y1=.2;const see=q=>{x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1])};(ins?sums(f,z,60):S).forEach(see);if(s)see(s);
+ const H=1.15*Math.max(x1-x0,y1-y0)/2,cx=(x0+x1)/2,cy=(y0+y1)/2,L=Math.log10(H),u=L-Math.floor(L),st=10**Math.floor(L)*(u<.31?.5:u<.7?1:2);
+ const a=A.Plane('sum',[cx-H,cx+H,cy-H,cy+H],{step:st,labels:['Re','Im']});
+ a.draw(a.path(S,'stroke-width="2.5"')+S.slice(1).map(q=>a.dot(q,'r="3.5"')).join('')+(s?a.dot(s,'r="10" fill="none" stroke="var(--second)" stroke-width="4"'):'')+a.dot(sn,'r="7" fill="var(--hot)"'));
+ const big=A.abs(sn)>1e4;
+ A.$('val').innerHTML=big?'|s<sub>'+N+'</sub>(z)| > 10000':'s<sub>'+N+'</sub>(z) = '+A.fmt(sn,3);
+ A.$('lim').innerHTML=s?'s(z) = '+A.fmt(s,3):on?'z is on the circle':'no sum';
+ const zt='|z| = '+A.num(r,3);
+ A.$('why').innerHTML=(s?zt+(R===Infinity?'. This series converges for all z':R?' &lt; R, so the series converges':'. The series converges at its center')+'. |s − s<sub>N</sub>| = '+sci(A.abs(A.sub(s,sn)).toPrecision(2))+'. The blue ring is the sum, the red dot is the partial sum.':on?zt+' = R. The theorem gives no information here. Convergence on the circle must be checked for each series.':zt+' &gt; R = '+R+', so the series diverges.')+' One grid square is '+sci(+st.toPrecision(1))+'.'}
+const place=p.handles(P,draw,['Point z']),setN=A.slider('n',v=>{N=v;draw()},v=>String(v));
+ready=1;
+A.choose('pick',F.map(f=>'<span class="m">'+f.n+'</span>'),i=>{A.stop();k=i;draw()});
+A.$('go').onclick=()=>A.play(9000,s=>setN(1+Math.round(59*s)));
+}
+</script></body></html>

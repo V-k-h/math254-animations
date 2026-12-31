@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Moving a point of the disk to the center</title>
+<meta name="viewport" content="width=device-width">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;600&display=swap">
+<link rel="stylesheet" href="lib/anim.css"></head><body><main>
+<h1>Moving a point of the disk to the center</h1>
+<p>Drag <i>z</i><sub>0</sub> on the left. The mapping <i>w</i> = (<i>z</i> − <i>z</i><sub>0</sub>)/(<i>cz</i> − 1), where <i>c</i> is the conjugate of <i>z</i><sub>0</sub>, sends <i>z</i><sub>0</sub> to the center and maps the unit disk onto itself.</p>
+<div class="row"><span id="pick" class="row" style="margin:0" role="group" aria-label="Curves"></span><button id="go">Move z₀ outward</button><button id="half">z₀ = 1/2</button><button id="third">z₀ = 1/3</button><button id="zero">z₀ = 0</button></div>
+<div class="read" aria-live="off"><b id="val"></b><p id="why" style="margin:0"></p></div>
+<div class="two half"><div><h2><i>z</i>-plane</h2><svg id="z" role="group" aria-label="Unit disk with the movable point z0"></svg></div>
+<div><h2><i>w</i>-plane</h2><svg id="w" role="img" aria-label="Image of the unit disk"></svg></div></div>
+<section class="try"><h2>Try this</h2><ol>
+<li>Press <i>z</i><sub>0</sub> = 1/2. This is the figure in the lecture: the images of the lines are arcs of circles, and all these circles pass through <i>w</i> = 2, outside the disk. Only the line <i>y</i> = 0 stays straight.</li>
+<li>Press <i>z</i><sub>0</sub> = 0. The mapping is <i>w</i> = −<i>z</i>, a rotation through 180°.</li>
+<li>Compare the two pictures for any <i>z</i><sub>0</sub>. <i>z</i><sub>0</sub> goes to the center (red), and the center (blue) goes to the place of <i>z</i><sub>0</sub>. The mapping interchanges 0 and <i>z</i><sub>0</sub>, because it is its own inverse.</li>
+<li>Choose Circles and <i>z</i><sub>0</sub> = 1/3. The shaded circle on the left is |<i>z</i> − 0.3| = 0.3, the wire of the cable that is not centered. On the right it is centered.</li>
+<li>Drag <i>z</i><sub>0</sub> close to the boundary. Most of the picture is now pressed against one point of the circle.</li></ol></section>
+<p><a href="index.html">All animations</a></p>
+</main><script src="lib/anim.js"></script><script>
+{
+const B=[-1.3,1.3,-1.3,1.3],Z=A.Plane('z',B),W=A.Plane('w',B,{labels:['u','v']}),P=[[.45,.3]],T=2*Math.PI;let k=0;
+const f=z=>{const[a,b]=P[0];return A.div(A.sub(z,P[0]),A.sub(A.mul([a,-b],z),[1,0]))}; // f is its own inverse
+const ring=r=>A.range(0,T,120).map(t=>A.polar(r,t)),L=[1/3,.5,.7,.85],w2='stroke-width="2"',b2='stroke="var(--second)" stroke-width="2"';
+function draw(){const z0=P[0],C=[[1,0],[0,1],[-1,0]],N=['A','B','C'];let a='',b='';
+ for(const Q of[0,1]){let h=(Q?W:Z).path(ring(1),'fill="var(--soft)" stroke-width="4"',true),D=Q?W:Z;
+  if(!k)for(let c=-.75;c<=.76;c+=.25){const s=Math.sqrt(1-c*c);for(const v of[0,1]){const p=A.range(-s,s,60).map(t=>v?[c,t]:[t,c]);h+=D.path(Q?p.map(f):p,v?b2+' stroke-dasharray="7 5"':w2)}}
+  else L.forEach((r,i)=>h+=D.path(Q?ring(r):ring(r).map(f),i?b2:'fill="var(--main)" fill-opacity=".35" stroke-width="3"',true));
+  C.forEach((c,i)=>{const p=Q?f(c):c;h+=D.dot(p,'fill="var(--ink)" r="5"')+D.text(A.sc(1.13,p),N[i],'text-anchor="middle" dy="7"')});
+  h+=D.dot(Q?[0,0]:z0,'fill="var(--hot)" r="7"')+D.dot(Q?z0:[0,0],'fill="var(--second)" r="6"');Q?b=h:a=h}
+ Z.draw(a);W.draw(b);
+ A.$('val').innerHTML='z<sub>0</sub> = '+A.fmt(z0)+' ↦ 0, &nbsp; 0 ↦ '+A.fmt(f([0,0]));
+ A.$('why').textContent='The boundary points A, B, C stay on the unit circle. Small lengths near z₀ are magnified by |w′(z₀)| = 1/(1 − |z₀|²) = '+A.num(1/(1-A.abs(z0)**2))+'.'}
+const lim=()=>{const r=A.abs(P[0]);if(r>.95)P[0]=A.sc(.95/r,P[0])};
+const place=Z.handles(P,()=>{lim();draw()},['z0']),put=z=>{P[0]=z;lim();draw();place()};
+A.choose('pick',['Lines x, y = const','Circles |w| = const'],i=>{k=i;draw()});
+A.$('go').onclick=()=>A.play(7000,s=>put(A.polar(.95*s,.6+2*s)));
+[['half',.5],['third',1/3],['zero',0]].forEach(([i,x])=>A.$(i).onclick=()=>{A.stop();put([x,0])});
+place();
+}
+</script></body></html>

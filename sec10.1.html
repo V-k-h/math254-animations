@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Work along a curve</title>
+<meta name="viewport" content="width=device-width">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;600&display=swap">
+<link rel="stylesheet" href="lib/anim.css"></head><body><main>
+<h1>Work along a curve</h1>
+<p>A particle moves along <i>C</i> through a force field <b>F</b>. Only the part of <b>F</b> along the curve does work. Drag the open dots to change the curve.</p>
+<div class="row" id="field" role="group" aria-label="Force field"></div>
+<div class="two"><div><svg id="plane" role="group" aria-label="Force field with a curve and a moving particle"></svg>
+<div class="row"><button id="go">Move the particle</button><label for="n"><span>Parameter <i>t</i> = <output id="n-v"></output></span><input type="range" id="n" min="0" max="1" step="0.005" value="0.6"></label></div>
+<div class="row" id="path" role="group" aria-label="Curve" style="margin-top:0"></div></div>
+<div><div class="read"><b id="val"></b><p id="why" style="margin:0"></p></div>
+<h2>Work done so far</h2>
+<svg id="graph" role="img" aria-label="Graph of the work done up to time t"></svg>
+<p style="margin-top:8px">The graph shows <i>W</i>(<i>t</i>), the integral of <b>F</b> · <b>r</b>′ from 0 to <i>t</i>. It rises where <b>F</b> pushes the particle forward and falls where <b>F</b> pushes it back.</p></div></div>
+<section class="try"><h2>Try this</h2><ol>
+<li>Field [0, <i>xy</i>]: compare the segment (total work 2.67) with the parabola (total work 3.20). The endpoints are the same, so the work depends on the path.</li>
+<li>Field [<i>x</i>, <i>y</i>]: compare the same two curves. Both give 4. Now move the middle dot; the total does not change.</li>
+<li>Choose the circle and the field [−<i>y</i>, <i>x</i>]. The force always pushes forward, and the total is twice the area of the disk.</li>
+<li>Choose the circle and the constant field [1, 0], a steady wind. The work rises on one half and falls on the other, and the total is 0.</li>
+<li>Circle and field [<i>x</i>, <i>y</i>], centre dot at the origin: <b>F</b> is perpendicular to <i>C</i> everywhere, so no work is done at any moment.</li></ol></section>
+<p><a href="index.html">All animations</a></p>
+</main><script src="lib/anim.js"></script><script>
+{
+const {$,num,range,add,sub,sc}=A,p=A.Plane('plane',[-3,3,-3,3]),q=A.Plane('graph',[0,4,-1.25,1.25],{grid:false,labels:['','']});
+const F=[{n:'[0, xy]',f:([x,y])=>[0,x*y],s:.16,a:.35},{n:'[x, y]',f:([x,y])=>[x,y],s:.2,a:.5},{n:'[−y, x]',f:([x,y])=>[-y,x],s:.2,a:.5},{n:'[1, 0]',f:()=>[1,0],s:.4,a:1}];
+let k=0,t0=.6,mode=1,P=[[0,0],[1,.5],[2,2]],bg='',T,place;
+// curve through P0, P1 (t=1/2), P2; or the circle with centre P1 through P0
+const r=t=>{if(mode===2){const d=sub(P[0],P[1]);return add(P[1],A.mul(d,A.polar(1,2*Math.PI*t)))}
+ const a=2*(t-.5)*(t-1),b=-4*t*(t-1),c=2*t*(t-.5);return add(add(sc(a,P[0]),sc(b,P[1])),sc(c,P[2]))};
+const N=800,D=t=>sc(5000,sub(r(t+1e-4),r(t-1e-4))),dot=(a,b)=>a[0]*b[0]+a[1]*b[1];
+function table(){const W=[0],f=F[k].f;for(let i=0;i<N;i++){const m=(i+.5)/N;W.push(W[i]+dot(f(r(m)),D(m))/N)}return W}
+function draw(){const f=F[k].f,W=table(),i=Math.round(t0*N),z=r(t0),v=D(t0),L=A.abs(v),G=f(z),u=L>1e-9?sc(1/L,v):[0,0],c=dot(G,u),s=F[k].a;
+ const pts=range(0,1,120).map(r),aT=r(.75),aD=D(.75),aL=A.abs(aD)||1;
+ p.draw(bg+p.path(pts,'stroke-width="4"')+p.arrow(sub(aT,sc(.12/aL,aD)),add(aT,sc(.12/aL,aD)),'var(--main)',4)+p.path(range(0,t0,80).map(r),'stroke="var(--hot)" stroke-width="7" stroke-opacity=".35"')
+  +p.arrow(z,add(z,sc(s,G)),'var(--second)',5)+p.arrow(z,add(z,sc(s*c,u)),'var(--hot)',5)+p.dot(z,'r="8" fill="var(--ink)"'));
+ $('val').textContent='W = '+num(W[i])+(i===N?' (total)':'  (total '+num(W[N])+')');
+ $('why').innerHTML=`<b style="font:inherit;font-weight:600;display:inline">F</b> = [${num(G[0])}, ${num(G[1])}] at the particle (blue). Its component along <i>C</i> (red) is ${num(c)}: `+(Math.abs(c)<.005?'no work is being done here.':c>0?'the force does positive work here.':'the force does negative work here.');
+ const m=Math.max(.02,...W.map(Math.abs)),g=j=>[4*j/N,W[j]/m];
+ q.draw(`<path d="M0 ${q.Y(0)}H600" stroke="var(--mid)" stroke-width="2"/>`+q.path(range(0,N,200).map(j=>g(Math.round(j))),'stroke-opacity=".3"')+q.path(range(0,i,150).map(j=>g(Math.round(j))),'stroke-width="4"')+`<path d="M${q.X(4*i/N)} ${q.Y(0)}V${q.Y(W[i]/m)}" stroke="var(--hot)" stroke-width="3"/>`+q.dot(g(i),'fill="var(--hot)" r="9"')+q.text([.04,.08],'0')+q.text([3.55,.08],'t = 1'))}
+function field(){const f=F[k].f,s=F[k].s;bg='';for(let x=-2.5;x<3;x++)for(let y=-2.5;y<3;y++){const G=f([x,y]);bg+=p.arrow(sub([x,y],sc(s/2,G)),add([x,y],sc(s/2,G)),'var(--mid)',2)}}
+const set=A.slider('n',v=>{t0=v;if(T)draw()});
+T=1;place=p.handles(P,draw,['Start of the curve','Middle of the curve, or centre of the circle','End of the curve']);
+A.choose('path',['Segment','Parabola','Circle'],i=>{mode=i;const Q=[[[0,0],[1,1],[2,2]],[[0,0],[1,.5],[2,2]],[[1.5,0],[0,0],[2.6,2.6]]][i];Q.forEach((z,j)=>P[j]=z);p.el.querySelectorAll('.h')[2].style.display=i===2?'none':'';draw();place()},1);
+A.choose('field',F.map(o=>`<span class="m"><b>F</b> = ${o.n}</span>`),i=>{k=i;field();draw()});
+$('go').onclick=()=>A.play(6000,s=>set(s));
+}
+</script></body></html>

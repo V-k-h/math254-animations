@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Level curves of u and v</title>
+<meta name="viewport" content="width=device-width">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;600&display=swap">
+<link rel="stylesheet" href="lib/anim.css"></head><body><main>
+<h1>Level curves of <i>u</i> and <i>v</i></h1>
+<p>Purple curves: <i>u</i> = constant (isotherms). Blue curves: <i>v</i> = constant (lines of heat flow). Drag the point and compare the two gradients.</p>
+<div class="row" id="pick" role="group" aria-label="Function"></div>
+<div class="two"><div><svg id="plane" role="group" aria-label="Level curves with a movable point"></svg>
+<div class="row"><button id="go">Follow the heat</button><button id="reset">Reset</button></div></div>
+<div><div class="read"><b id="val"></b><p id="why" style="margin:0;min-height:4.8em"></p></div>
+<div class="read"><p id="cr" style="margin:0;font-variant-numeric:tabular-nums"></p></div>
+<p>The arrows show the directions of ∇<i>u</i> (purple) and ∇<i>v</i> (blue).</p></div></div>
+<section class="try"><h2>Try this</h2><ol>
+<li>Move the point for <i>z</i>², e<sup><i>z</i></sup> and 1/<i>z</i>. The angle between the curves is 90° at every point with <i>f</i> ′(<i>z</i>) ≠ 0.</li>
+<li>Press Follow the heat. If <i>u</i> is a temperature, heat flows towards lower <i>u</i>. For analytic <i>f</i> it follows a blue curve: <i>v</i> stays constant.</li>
+<li>Choose <i>z</i>² and move the point to 0. There <i>f</i> ′(0) = 0, both gradients are zero, and the right angle is lost: two curves <i>u</i> = 0 cross two curves <i>v</i> = 0 at 45°.</li>
+<li>Choose the last function. It is not analytic: the Cauchy–Riemann equations fail except at 0, and the curves do not cross at right angles in general. From most points the heat no longer follows a blue curve.</li></ol></section>
+<p><a href="index.html">All animations</a></p>
+</main><script src="lib/anim.js"></script><script>
+{
+const box=[-2.2,2.2,-2.2,2.2],p=A.Plane('plane',box),home=[1.2,.6],P=[[...home]];
+// for analytic f: u_x + i v_x = f', and u_y = -v_x, v_y = u_x
+const an=(f,d)=>({f,g:z=>{const w=d(z);return[w[0],-w[1],w[1],w[0]]},ok:1});
+// g returns [u_x, u_y, v_x, v_y]; s: distance of the drawn levels
+const F=[['z²',{...an(z=>A.mul(z,z),z=>A.sc(2,z)),s:1}],['eᶻ',{...an(A.exp,A.exp),s:.75}],['1/z',{...an(A.inv,z=>A.sc(-1,A.inv(A.mul(z,z)))),s:.25,pole:1}],['x² + y² + i xy',{f:([x,y])=>[x*x+y*y,x*y],g:([x,y])=>[2*x,2*y,y,x],s:.75}]];
+let k=0,curves='',trail=[];
+// level curve of h[j]: linear interpolation on the two triangles of every grid cell
+function level(H,n,c){let o='';const seg=t=>{const q=[];for(let i=0;i<3;i++){const a=t[i],b=t[(i+1)%3];if((a[2]<c)!==(b[2]<c)){const s=(c-a[2])/(b[2]-a[2]);q.push([a[0]+s*(b[0]-a[0]),a[1]+s*(b[1]-a[1])])}}if(q.length===2)o+=`M${p.X(q[0][0]).toFixed(1)} ${p.Y(q[0][1]).toFixed(1)}L${p.X(q[1][0]).toFixed(1)} ${p.Y(q[1][1]).toFixed(1)}`};
+ for(let i=0;i<n;i++)for(let j=0;j<n;j++){const a=H[i][j],b=H[i+1][j],d=H[i+1][j+1],e=H[i][j+1];if([a,b,d,e].some(v=>!isFinite(v[2])))continue;seg([a,b,d]);seg([a,d,e])}return o}
+function build(){const f=F[k][1],n=89,X=A.range(box[0],box[1],n);curves='';
+ for(const j of[1,0]){const H=X.map(x=>X.map(y=>[x,y,f.pole&&Math.hypot(x,y)<.12?NaN:f.f([x,y])[j]])),V=H.flat().map(q=>q[2]).filter(isFinite),lo=Math.max(-9,Math.ceil(Math.min(...V)/f.s)),hi=Math.min(9,Math.floor(Math.max(...V)/f.s));
+  let d='';for(let m=lo;m<=hi;m++)d+=level(H,n,m*f.s+1e-9);curves+=`<path d="${d}" fill="none" stroke="var(${j?'--second':'--main'})" stroke-width="2" stroke-opacity=".6"/>`}}
+function draw(){const z=P[0],f=F[k][1];let h=curves;if(f.pole)h+=p.cross([0,0]);
+ if(trail.length>1)h+=p.path(trail,'stroke="var(--hot)" stroke-width="4"');
+ if(f.pole&&A.abs(z)<.05){p.draw(h);A.$('val').textContent='f(0) is not defined';A.$('why').textContent=A.$('cr').textContent='';return}
+ const w=f.f(z),[ux,uy,vx,vy]=f.g(z),a=Math.hypot(ux,uy),b=Math.hypot(vx,vy),zero=a<.02||b<.02,ang=Math.acos(Math.max(-1,Math.min(1,(ux*vx+uy*vy)/(a*b))))*180/Math.PI,L=.7;
+ if(!zero)h+=p.arrow(z,A.add(z,[ux/a*L,uy/a*L]),'var(--main)',5)+p.arrow(z,A.add(z,[vx/b*L,vy/b*L]),'var(--second)',5);
+ p.draw(h);
+ A.$('val').textContent=zero?'Zero gradient: no angle':'Angle between ∇u and ∇v: '+A.num(ang,0)+'°';
+ A.$('why').textContent=`At z = ${A.fmt(z)}: u = ${A.num(w[0])}, v = ${A.num(w[1])}. `+(zero?'A gradient is zero here, so it has no direction.':f.ok?`f is analytic and |∇u| = |∇v| = |f ′(z)| = ${A.num(a)}.`:'This f is not analytic.');
+ const ok=(s,t)=>Math.abs(s-t)<1e-9?'equal':'not equal';
+ A.$('cr').innerHTML=`u<sub>x</sub> = ${A.num(ux)}, v<sub>y</sub> = ${A.num(vy)}: ${ok(ux,vy)}<br>u<sub>y</sub> = ${A.num(uy)}, −v<sub>x</sub> = ${A.num(-vx)}: ${ok(uy,-vx)}`;
+}
+const place=p.handles(P,()=>{trail=[];if(A.abs(P[0])<.07)P[0]=[0,0];draw()},['Point z']);
+// path of steepest descent of u, unit speed, midpoint rule
+function descend(z){const g=F[k][1].g,dir=q=>{const[a,b]=g(q),l=Math.hypot(a,b);return l<1e-6?[0,0]:[-a/l,-b/l]},T=[z],e=.01;for(let i=0;i<700;i++){const q=T[i],n=A.add(q,A.sc(e,dir(A.add(q,A.sc(e/2,dir(q))))));if(A.abs(A.sub(n,p.clamp(n)))>0||A.abs(n)<.06)break;T.push(n)}return T}
+A.$('go').onclick=()=>{const T=descend(P[0]);A.play(Math.max(300,T.length*10),s=>{const m=Math.round(s*(T.length-1));trail=T.slice(0,m+1);P[0]=[...T[m]];draw();place()})};
+A.$('reset').onclick=()=>{A.stop();trail=[];P[0]=[...home];draw();place()};
+A.choose('pick',F.map(f=>f[0]),i=>{A.stop();k=i;trail=[];build();draw()});
+}
+</script></body></html>

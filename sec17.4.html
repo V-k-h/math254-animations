@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>The sine mapping</title>
+<meta name="viewport" content="width=device-width">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;600&display=swap">
+<link rel="stylesheet" href="lib/anim.css"></head><body><main>
+<h1>The sine mapping</h1>
+<p>The mapping <i>w</i> = sin <i>z</i> bends the grid of the strip −π/2 ≤ <i>x</i> ≤ π/2. Vertical lines become hyperbolas and horizontal lines become ellipses, all with the foci ±1. Drag the point <i>z</i>.</p>
+<div class="row"><button id="go">Bend the grid</button><label for="s"><span>From <i>z</i> to sin <i>z</i>: <output id="s-v"></output></span><input type="range" id="s" min="0" max="1" step="0.01" value="1"></label></div>
+<div class="read" aria-live="off"><b id="val"></b><p id="why" style="margin:0"></p></div>
+<div class="two half"><div><h2><i>z</i>-plane</h2><svg id="z" role="group" aria-label="Strip with a grid and a movable point"></svg></div>
+<div><h2><i>w</i>-plane</h2><svg id="w" role="img" aria-label="Image of the grid"></svg></div></div>
+<section class="try"><h2>Try this</h2><ol>
+<li>Press Bend the grid. The sides <i>x</i> = ±π/2 of the strip are folded onto the parts <i>u</i> ≥ 1 and <i>u</i> ≤ −1 of the real axis.</li>
+<li>Drag <i>z</i> along a horizontal line. The sum of the two distances does not change, so <i>w</i> moves on an ellipse.</li>
+<li>Drag <i>z</i> along a vertical line. Now the difference of the distances does not change, so <i>w</i> moves on a branch of a hyperbola.</li>
+<li>Drag <i>z</i> toward the <i>x</i>-axis. The ellipse becomes flatter and finally is the segment from −1 to 1.</li>
+<li>Drag <i>z</i> to π/2. There sin′ <i>z</i> = cos <i>z</i> = 0. The right angle between <i>y</i> = 0 and <i>x</i> = π/2 becomes a straight angle, so the mapping is not conformal at this point.</li></ol></section>
+<p><a href="index.html">All animations</a></p>
+</main><script src="lib/anim.js"></script><script>
+{
+const H=Math.PI/2,K=1.5,Z=A.Plane('z',[-2.5,2.5,-2.5,2.5]),W=A.Plane('w',[-2.8,2.8,-2.8,2.8],{labels:['u','v']}),P=[[.7,.8]];let s=1;
+const f=z=>A.add(A.sc(1-s,z),A.sc(s,A.sin(z)));
+const V=c=>A.range(-K,K,40).map(t=>[c,t]),R=c=>A.range(-H,H,40).map(t=>[t,c]);
+function draw(){const[x,y]=P[0],w=f(P[0]);
+ for(const Q of[0,1]){const D=Q?W:Z,g=p=>Q?p.map(f):p,q=Q?w:P[0];let h=D.path(g([...R(-K),...V(H),...R(K).reverse(),...V(-H).reverse()]),'fill="var(--soft)" stroke="none"',true);
+  for(let i=-4;i<=4;i++)h+=D.path(g(V(i*H/4)),'stroke="var(--second)" stroke-width="1.5"');
+  for(let i=-3;i<=3;i++)h+=D.path(g(R(i/2)),'stroke-width="1.5"');
+  h+=D.path(g(V(x)),'stroke="var(--second)" stroke-width="5"')+D.path(g(R(y)),'stroke-width="5"');
+  if(Q&&s===1)h+=D.path([[-1,0],w,[1,0]],'stroke="var(--hot)" stroke-width="2" stroke-dasharray="6 5"')+D.dot([1,0],'fill="var(--hot)"')+D.dot([-1,0],'fill="var(--hot)"');
+  D.draw(h+D.dot(q,'fill="var(--ink)" r="8"')+(Q?'':D.text([H,-2.2],'π/2','text-anchor="middle"')+D.text([-H,-2.2],'−π/2','text-anchor="middle"')))}
+ if(s<1){A.$('val').textContent='In between: (1 − s) z + s sin z, s = '+A.num(s);A.$('why').textContent='At s = 1 the picture is the mapping w = sin z.';return}
+ const p=A.abs(A.sub(w,[1,0])),q=A.abs(A.add(w,[1,0]));
+ A.$('val').textContent='sin('+A.fmt(P[0])+') = '+A.fmt(w);
+ A.$('why').innerHTML='Distances of <i>w</i> from the foci −1 and 1: '+A.num(q)+' and '+A.num(p)+'.<br>Sum '+A.num(q+p)+' = 2 cosh <i>y</i>: constant on the ellipse.<br>Difference '+A.num(q-p)+' = 2 sin <i>x</i>: constant on the hyperbola.'}
+const place=Z.handles(P,()=>{P[0]=[Math.max(-H,Math.min(H,P[0][0])),Math.max(-K,Math.min(K,P[0][1]))];draw()},['z']);
+const set=A.slider('s',v=>{s=v;draw()});
+A.$('go').onclick=()=>A.play(5000,set);
+}
+</script></body></html>

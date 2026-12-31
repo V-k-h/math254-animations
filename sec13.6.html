@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>The size of sin z</title>
+<meta name="viewport" content="width=device-width">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;600&display=swap">
+<link rel="stylesheet" href="lib/anim.css"></head><body><main>
+<h1>The size of sin <i>z</i></h1>
+<p>Drag <i>z</i>. The triangle has legs |sin <i>x</i>| and |sinh <i>y</i>|, so its longest side is |sin <i>z</i>|. It can shrink to a point only if both legs are 0.</p>
+<div class="row" id="pick" role="group" aria-label="Function"></div>
+<div class="two"><div><svg id="zp" role="group" aria-label="z-plane with level curves and a movable point"></svg>
+<div class="row"><button id="up">Leave the real axis</button><button id="along">Go along the real axis</button><button id="reset">Reset</button></div>
+<p>Crosses: zeros. Curves: points where the absolute value is 0.5, 1, 2, 4 and 8. In the shaded part it is at most 1.</p></div>
+<div><div class="read"><b id="val"></b><p id="why" style="margin:0"></p></div>
+<svg id="tri" role="img" aria-label="Right triangle showing the size of the function"></svg></div></div>
+<section class="try"><h2>Try this</h2><ol>
+<li>Press Go along the real axis. The leg |sinh <i>y</i>| is 0 and |sin <i>z</i>| never exceeds 1.</li>
+<li>Press Leave the real axis. |sin <i>z</i>| grows without bound, close to ½<i>e</i><sup>|<i>y</i>|</sup> when |<i>y</i>| is large.</li>
+<li>Try to find a zero off the real axis. There is none, because sinh <i>y</i> = 0 only for <i>y</i> = 0.</li>
+<li>Choose cos <i>z</i>. The whole picture shifts by π/2, because cos <i>z</i> = sin(<i>z</i> + π/2).</li>
+<li>Put <i>z</i> on the <i>y</i>-axis. Then sin <i>z</i> = <i>i</i> sinh <i>y</i> has real part 0, while cos <i>z</i> = cosh <i>y</i> is real and at least 1.</li></ol></section>
+<p><a href="index.html">All animations</a></p>
+</main><script src="lib/anim.js"></script><script>
+{
+const H=3.2,z=A.Plane('zp',[-5,5,-H,H]),t=A.Plane('tri',[-1.5,11.5,-1.2,11.2],{grid:false,labels:['','']}),P=[[1,1.2]],pi=Math.PI,names=['sin','cos'];
+let k=0,back='';
+const real=x=>k?Math.cos(x):Math.sin(x);
+// level curve |f| = c: sinh^2 y = c^2 - real(x)^2, upper half; returned as separate pieces
+const level=c=>{const out=[];let cur=[];for(const x of A.range(-5,5,2000)){const q=c*c-real(x)**2;if(q>=0){if(!cur.length&&x>-5)cur.push([x,0]);cur.push([x,Math.asinh(Math.sqrt(q))])}else if(cur.length){cur.push([x,0]);out.push(cur);cur=[]}}if(cur.length)out.push(cur);return out};
+const mir=p=>p.map(([x,y])=>[x,-y]);
+function setup(){
+ back=level(1).map(p=>z.path([...p,...mir(p).reverse()],'fill="var(--soft)" stroke="none"',true)).join('')+z.path([[-5,0],[5,0]],'stroke="var(--mid)" stroke-width="2"');
+ for(const c of[.5,1,2,4,8])back+=level(c).map(p=>z.path(p,'stroke="var(--main)" stroke-width="2"')+z.path(mir(p),'stroke="var(--main)" stroke-width="2"')).join('');
+ for(let n=-3;n<=3;n++){const a=k?n*pi+pi/2:n*pi;if(Math.abs(a)<5)back+=z.cross([a,0])}
+ for(const c of[2,4,8])back+=z.text([-4.85,Math.asinh(Math.sqrt(c*c-real(-4.7)**2))+.08],c);
+ draw()}
+function draw(){
+ const[x,y]=P[0],a=Math.abs(real(x)),b=Math.abs(Math.sinh(y)),h=Math.hypot(a,b),f=(k?A.cos:A.sin)(P[0]),n=names[k];
+ z.draw(back+z.text([x+.2,y+.15],'z'));
+ const s=10/Math.max(1.6,b,a),q=[a*s,0],r=[a*s,b*s];
+ t.draw(t.path([[0,0],q,r],'fill="var(--soft)" stroke="none"',true)+t.path([[0,0],q],'stroke="var(--second)" stroke-width="5"')+t.path([q,r],'stroke="var(--hot)" stroke-width="5"')+t.path([[0,0],r],'stroke-width="5"')+t.dot([0,0],'fill="var(--ink)" r="4"')
+  +t.text([0,-.9],'|'+n+' x| = '+A.num(a,3),'style="fill:var(--second)"')+t.text([4.6,-.9],'|sinh y| = '+A.num(b,3),'style="fill:var(--hot)"'));
+ A.$('val').innerHTML='|'+n+' z| = '+A.num(h,3);
+ A.$('why').innerHTML='z = '+A.fmt(P[0])+'<br>'+n+' z = '+A.fmt(f)+'<br>½e<sup>|y|</sup> = '+A.num(Math.exp(Math.abs(y))/2,3)+'<br>'+(h<.02?'z is at a zero (or too close to tell).':b<.005?'z is on the real axis: the size is |'+n+' x| ≤ 1.':h>1?'The size is larger than 1. This cannot happen for real z.':'The size is at most 1, but not 0.')}
+const place=z.handles(P,draw,['The point z']);
+A.choose('pick',['sin z','cos z'],i=>{k=i;setup()});
+const go=(ms,f)=>A.play(ms,s=>{P[0]=f(s);draw();place()});
+A.$('up').onclick=()=>{const x=P[0][0];go(5000,s=>[x,3.1*s])};
+A.$('along').onclick=()=>go(8000,s=>[-4.8+9.6*s,0]);
+A.$('reset').onclick=()=>{A.stop();P[0]=[1,1.2];draw();place()};
+}
+</script></body></html>

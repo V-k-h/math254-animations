@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Adding up residues</title>
+<meta name="viewport" content="width=device-width">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;600&display=swap">
+<link rel="stylesheet" href="lib/anim.css">
+<style>table{border-collapse:collapse;width:100%;margin-bottom:12px}td,th{text-align:left;padding:5px 8px;border-bottom:1px solid var(--grid);font-variant-numeric:tabular-nums}.in{font-weight:600;color:var(--main)}</style></head><body><main>
+<h1>Adding up residues</h1>
+<p>Drag the centre of the circle <i>C</i>, or the dot on its edge to change the radius. The integral divided by 2π<i>i</i> is the sum of the residues inside <i>C</i>.</p>
+<div class="row" id="pick" role="group" aria-label="Function"></div>
+<div class="two"><div><svg id="plane" role="group" aria-label="Complex plane with a movable circle and the poles of f"></svg>
+<div class="row"><button id="grow">Grow the circle</button><button id="slide">Slide across</button></div></div>
+<div><div class="read"><b id="val"></b><p id="why" style="margin:0"></p></div>
+<table><thead><tr><th>Pole</th><th>Residue</th><th>In <i>C</i>?</th></tr></thead><tbody id="tab"></tbody></table>
+<h2>The residues inside, end to end</h2>
+<svg id="sum" role="img" aria-label="Residues inside C added as arrows; the red arrow is the integral divided by 2 pi i"></svg>
+<p style="margin-top:8px">Purple: one arrow for each residue inside <i>C</i>. Red: the integral, computed numerically along <i>C</i> and divided by 2π<i>i</i>.</p></div></div>
+<section class="try"><h2>Try this</h2><ol>
+<li>Choose the first function and enclose one pole, then both. The two residues cancel.</li>
+<li>Choose the second function, whose pole at 0 has order 3. Enclose 0 only, 2 only, and both, as in the lecture example.</li>
+<li>Choose the third function and press Grow the circle. The value changes at radius 1, and again at radius π/2, where two poles enter <i>C</i> together.</li>
+<li>Choose the fourth function and enclose all three poles. The three residues again add up to 0.</li></ol></section>
+<p><a href="index.html">All animations</a></p>
+</main><script src="lib/anim.js"></script><script>
+{
+const {add,sub,mul,inv,div,abs,exp,cos,fmt,num}=A,pw=(z,n)=>n?mul(z,pw(z,n-1)):[1,0],h=Math.PI/2,s3=Math.sqrt(3),one=[1,0];
+// s: [pole, name, residue, order]
+const F=[
+{n:'1/(z² + 1)',f:z=>inv(add(pw(z,2),one)),s:[[[0,1],'i',[0,-.5]],[[0,-1],'−i',[0,.5]]],c:[.5,1],r:1.1,g:[0,.5]},
+{n:'(z + 1)/(z⁴ − 2z³)',f:z=>div(add(z,one),mul(pw(z,3),sub(z,[2,0]))),s:[[[0,0],'0',[-3/8,0]],[[2,0],'2',[3/8,0]]],c:[0,0],r:1.3,g:[1,0]},
+{n:'eᶻ/((z − 1)² cos z)',f:z=>div(exp(z),mul(pw(sub(z,one),2),cos(z))),s:[[one,'1',[Math.E*(Math.cos(1)+Math.sin(1))/Math.cos(1)**2,0]],[[h,0],'π/2',[-Math.exp(h)/(h-1)**2,0]],[[-h,0],'−π/2',[Math.exp(-h)/(h+1)**2,0]]],c:[0,0],r:1.3},
+{n:'(z⁴ + i)/(z³ − 1)',f:z=>div(add(pw(z,4),[0,1]),sub(pw(z,3),one)),s:[[one,'1',[1/3,1/3]],[[-.5,s3/2],'e<tspan dy="-7" font-size="15">2πi/3</tspan>',[-(1+s3)/6,-(1+s3)/6],'e<sup>2πi/3</sup>'],[[-.5,-s3/2],'e<tspan dy="-7" font-size="15">−2πi/3</tspan>',[(s3-1)/6,(s3-1)/6],'e<sup>−2πi/3</sup>']],c:[1.1,.4],r:.9}];
+const B=3.2,p=A.Plane('plane',[-B,B,-B,B]);let k=0,P=[[0,0],[1,0]],place=()=>{};
+const cut=(v,m)=>Math.max(-m,Math.min(m,v)),put=(c,r)=>{r=Math.max(.2,Math.min(2.8,r));c=c.map(v=>cut(v,B-r));P[0]=c;P[1]=[c[0]+r*Math.SQRT1_2,c[1]+r*Math.SQRT1_2]};
+let R=1;
+function draw(){
+ const F0=F[k],c=P[0],ins=F0.s.map(s=>abs(sub(s[0],c))<R),near=F0.s.some(s=>Math.abs(abs(sub(s[0],c))-R)<.015),z=t=>add(c,A.polar(R,t));
+ const a=add(c,A.polar(R,2.35)),b=add(c,A.polar(R,2.5));
+ p.draw(p.path(A.range(0,2*Math.PI,120).map(z),'fill="var(--main)" fill-opacity=".13"',true)+p.arrow(a,b,'var(--main)',4)+F0.s.map((s,i)=>p.cross(s[0],ins[i]?'var(--main)':'var(--mid)')+`<text x="${p.X(s[0][0])+(k===2&&!i?-6:12)}" y="${p.Y(s[0][1])+(k===2&&!i?32:-14)}">${s[1]}</text>`).join(''));
+ A.$('tab').innerHTML=F0.s.map((s,i)=>`<tr class="${ins[i]?'in':''}"><td>${s[3]||s[1]}</td><td>${fmt(s[2],3)}</td><td>${ins[i]?'yes':'no'}</td></tr>`).join('');
+ if(near){A.$('val').textContent='not defined';A.$('why').textContent='C passes through a pole (or too close to tell).';q.innerHTML='';return}
+ const I=A.integrate(F0.f,z,0,2*Math.PI,3000).pop(),v=[I[1]/2/Math.PI,-I[0]/2/Math.PI],m=ins.filter(Boolean).length;
+ A.$('val').innerHTML='(1/2πi) ∮<sub>C</sub> f(z) dz = '+fmt(v,3);
+ A.$('why').innerHTML=(m?m===1?'One pole is inside C.':m+' poles are inside C. The sum of their residues is '+fmt(F0.s.reduce((t,s,i)=>ins[i]?add(t,s[2]):t,[0,0]),3)+'.':'No pole is inside C.')+'<br>∮<sub>C</sub> f(z) dz = '+fmt(I,3);
+ let t=[0,0],pts=[t];F0.s.forEach((s,i)=>{if(ins[i]){t=add(t,s[2]);pts.push(t)}});
+ let mx=.01,my=.01;for(const s of F0.s){mx=Math.max(mx,Math.abs(s[2][0]));my=Math.max(my,Math.abs(s[2][1]))}
+ const u=Math.min(230/mx,100/my),D=F0.s[0][2],d=abs(D),ox=D[1]/d,oy=D[0]/d; // all residues of one example lie on one line; shift arrows sideways to keep them apart
+ const ar=(a,b,c,w,i)=>{const x=300+a[0]*u+ox*i*9,y=130-a[1]*u+oy*i*9,x1=300+b[0]*u+ox*i*9,y1=130-b[1]*u+oy*i*9,L=Math.hypot(x1-x,y1-y);if(L<2)return'';const e=(x1-x)/L,g=(y1-y)/L,l=Math.min(L,14);return`<path d="M${x} ${y}L${x1-e*l} ${y1-g*l}" stroke="${c}" stroke-width="${w}"/><path fill="${c}" d="M${x1} ${y1}L${x1-e*l-g*7} ${y1-g*l+e*7}L${x1-e*l+g*7} ${y1-g*l-e*7}Z"/>`};
+ q.innerHTML=`<path d="M0 130H600M300 0V260" stroke="var(--grid)" stroke-width="2"/><text x="590" y="122" text-anchor="end">Re</text><text x="308" y="22">Im</text>`+pts.slice(1).map((a,i)=>ar(pts[i],a,'var(--main)',4,(i+1-pts.length)*1.7)).join('')+ar([0,0],v,'var(--hot)',5,1.8)+'<circle cx="300" cy="130" r="5" fill="var(--ink)"/>'}
+const q=A.$('sum');q.setAttribute('viewBox','0 0 600 260');
+const go=(c,r)=>{put(c,r);R=abs(sub(P[1],P[0]));draw();place()};
+place=p.handles(P,i=>{i?go(P[0],abs(sub(P[1],P[0]))):go(P[0],R)},['Centre of C','Radius of C']);
+A.choose('pick',F.map(f=>f.n),i=>{A.stop();k=i;go(F[i].c,F[i].r)});
+A.$('grow').onclick=()=>A.play(8000,s=>go(F[k].g||[0,0],.3+1.9*s));
+A.$('slide').onclick=()=>A.play(8000,s=>go([-2.4+4.8*s,k===0?.7:k===3?.5:0],.75));
+}
+</script></body></html>

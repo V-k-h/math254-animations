@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Geometric series</title>
+<meta name="viewport" content="width=device-width">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;600&display=swap">
+<link rel="stylesheet" href="lib/anim.css"></head><body><main>
+<h1>Geometric series in the complex plane</h1>
+<p>Drag <i>q</i>. The right picture joins the partial sums of 1 + <i>q</i> + <i>q</i>² + ⋯ Each new piece is the previous one times <i>q</i>: turned by arg <i>q</i> and scaled by |<i>q</i>|.</p>
+<div class="row" id="pick" role="group" aria-label="Examples of q"></div>
+<div class="two half"><div><h2>Ratio <i>q</i></h2><svg id="plane" role="group" aria-label="Plane of the ratio q with the unit circle"></svg></div>
+<div><h2>Partial sums <i>s<sub>n</sub></i></h2><svg id="sum" role="img" aria-label="Partial sums joined by segments"></svg></div></div>
+<div class="row"><button id="go">Add the terms</button><label for="n"><span>n = <output id="n-v"></output></span><input type="range" id="n" min="0" max="80" step="1" value="40"></label></div>
+<div class="read"><b id="val"></b><b id="lim"></b><p id="why" style="margin:0;min-height:3.2em"></p></div>
+<section class="try"><h2>Try this</h2><ol>
+<li>Choose 0.9 <i>e</i><sup><i>i</i>π/5</sup> and press “Add the terms”. The sums spiral to 1/(1 − <i>q</i>).</li>
+<li>Choose −0.8. The spiral becomes a zigzag on the real axis with the limit 1/1.8 ≈ 0.56.</li>
+<li>Choose <i>q</i> = <i>i</i>. The sums run around a square with center 1/(1 − <i>i</i>) = 0.5 + 0.5<i>i</i>, but they never approach it.</li>
+<li>Move <i>q</i> outside the unit circle. The pieces become longer and longer, and the series diverges.</li>
+<li>Move <i>q</i> to 0.95 on the real axis and watch |<i>s</i> − <i>s<sub>n</sub></i>|. The closer |<i>q</i>| is to 1, the slower this error decreases.</li></ol></section>
+<p><a href="index.html">All animations</a></p>
+</main><script src="lib/anim.js"></script><script>
+{
+const p=A.Plane('plane',[-1.5,1.5,-1.5,1.5],{step:.5,labels:['Re','Im']}),P=[A.polar(.9,Math.PI/5)],circ=A.range(0,2*Math.PI,120).map(t=>A.polar(1,t));
+const sci=t=>String(t).replace(/e([+-])(\d+)/,(m,a,b)=>' · 10<sup>'+(a==='-'?'−':'')+b+'</sup>');
+let n=40,ready=0;
+function draw(){if(!ready)return;
+ const q=P[0],r=A.abs(q),one=Math.abs(r-1)<1e-9,is1=A.abs(A.sub(q,[1,0]))<1e-9;
+ p.draw(p.path(circ,'fill="var(--main)" fill-opacity=".12"',true)+p.arrow([0,0],q,'var(--mid)',2.5)+p.text([q[0]+.07,q[1]+.1],'q')+p.text([.78,-.9],'|q| = 1'));
+ const S=[[0,0]];let t=[1,0];for(let m=0;m<=n;m++){S.push(A.add(S[m],t));t=A.mul(t,q)}
+ const s=is1?null:A.inv(A.sub([1,0],q)),sn=S[n+1];
+ let x0=0,x1=1,y0=0,y1=.2;const see=z=>{x0=Math.min(x0,z[0]);x1=Math.max(x1,z[0]);y0=Math.min(y0,z[1]);y1=Math.max(y1,z[1])};
+ // fixed window for the first 81 sums, so that the scale does not change while terms are added
+ {let u=[0,0],w=[1,0];for(let m=0;m<=(r>1.0001?n:80);m++){u=A.add(u,w);w=A.mul(w,q);see(u)}}if(s&&r<1.0001)see(s);
+ const h=1.15*Math.max(x1-x0,y1-y0)/2,cx=(x0+x1)/2,cy=(y0+y1)/2,L=Math.log10(h),st=10**Math.floor(L)*(L-Math.floor(L)<.31?.5:L-Math.floor(L)<.7?1:2);
+ const a=A.Plane('sum',[cx-h,cx+h,cy-h,cy+h],{step:st,labels:['Re','Im']});
+ a.draw(a.path(S,'stroke-width="2.5"')+S.slice(1).map(z=>a.dot(z,'r="3.5"')).join('')+(s&&r<1?a.dot(s,'r="10" fill="none" stroke="var(--second)" stroke-width="4"'):'')+a.dot(sn,'r="7" fill="var(--hot)"'));
+ const big=A.abs(sn)>1e4;
+ A.$('val').innerHTML='s<sub>'+n+'</sub> = '+(big?'|s<sub>n</sub>| > 10000':A.fmt(sn,3));
+ if(big)A.$('val').innerHTML='|s<sub>'+n+'</sub>| > 10000';
+ A.$('lim').innerHTML=r<1&&!one?'1/(1 − q) = '+A.fmt(s,3):'no sum';
+ A.$('why').innerHTML=r<1&&!one?'|q| = '+A.num(r,3)+' &lt; 1, so the series converges. |s − s<sub>n</sub>| = '+sci(A.abs(A.sub(s,sn)).toPrecision(2))+'. The blue ring is the sum, the red dot is s<sub>n</sub>. One grid square is '+sci(+st.toPrecision(1))+'.':'|q| = '+A.num(r,3)+(one?' = 1':' &gt; 1')+'. The terms do not tend to 0, so the series diverges. One grid square is '+sci(+st.toPrecision(1))+'.'}
+const place=p.handles(P,draw,['Ratio q']),setN=A.slider('n',v=>{n=v;draw()},v=>String(v));
+ready=1;
+const E=[['0.9 e<sup>iπ/5</sup>',A.polar(.9,Math.PI/5)],['i/2',[0,.5]],['−0.8',[-.8,0]],['i',[0,1]],['1.05 e<sup>iπ/5</sup>',A.polar(1.05,Math.PI/5)]];
+A.choose('pick',E.map(e=>'<span class="m">'+e[0]+'</span>'),i=>{A.stop();P[0]=[...E[i][1]];place();draw()});
+A.$('go').onclick=()=>A.play(8000,s=>setN(Math.round(80*s)));
+}
+</script></body></html>
